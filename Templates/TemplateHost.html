@@ -26,7 +26,7 @@
             <a href="#Template" class="nav-brand-link">サンプルテンプレート</a>
         </div>
 
-        <button class="nav-hamburger" id="navHamburger" aria-label="メニューを開く" aria-expanded="false">
+        <button class="nav-hamburger" id="navHamburger" type="button" aria-label="メニュー" aria-controls="navLinks" aria-expanded="false">
             <span></span><span></span><span></span>
         </button>
 
@@ -37,7 +37,7 @@
     </nav>
 
     <main class="main-content" id="mainContent" aria-live="polite">
-        <div class="page-loader" id="pageLoader">
+        <div class="page-loader" id="pageLoader" role="status" aria-label="読み込み中">
             <div class="loader-ring"></div>
         </div>
     </main>
@@ -46,23 +46,8 @@
         Copyright (c) 2025 - 2026 rk0exn All rights reserved.
     </footer>
 
-    <!-- レガシーブラウザ検出: type="module"非対応環境でのみ実行される -->
-    <script nomodule>
-        document.documentElement.setAttribute('data-env', 'legacy');
-    </script>
-
-    <div class="fallback-overlay" id="fallbackOverlay" hidden>
-        <div class="intro-container fallback-container">
-            <h1 id="fallbackTitle">⚠️ このブラウザには対応していません</h1>
-            <p id="fallbackDesc"></p>
-            <p id="fallbackDesc2"></p>
-            <ul id="fallbackList"></ul>
-        </div>
-    </div>
-
     <noscript>
-        <style>.fallback-overlay { display: flex !important; }</style>
-        <div class="fallback-overlay" style="display:flex">
+        <div class="fallback-overlay">
             <div class="intro-container fallback-container">
                 <h1>⚠️ JavaScriptが無効です</h1>
                 <p>このサイトの表示にはJavaScriptが必要です。</p>
@@ -70,49 +55,16 @@
             </div>
         </div>
     </noscript>
-
     <script type="module" src="./Template_router.js"></script>
-
+    <div class="fallback-overlay" id="legacyFallback" hidden>
+        <div class="intro-container fallback-container">
+            <h1>⚠️ このブラウザには対応していません</h1>
+            <p>このサイトはInternet Explorerおよびレガシーブラウザに対応していません。</p>
+            <p>最新版の Edge、Chrome、Firefox、Safari をご利用ください。</p>
+        </div>
+    </div>
     <script nomodule>
-        document.getElementById('fallbackOverlay').hidden = false;
-    </script>
-
-    <script>
-        (function () {
-            var overlay = document.getElementById('fallbackOverlay');
-            var title   = document.getElementById('fallbackTitle');
-            var desc    = document.getElementById('fallbackDesc');
-            var desc2   = document.getElementById('fallbackDesc2');
-            var list    = document.getElementById('fallbackList');
-            var browsers = [
-                'Microsoft Edge（最新版）',
-                'Google Chrome（最新版）',
-                'Mozilla Firefox（最新版）',
-                'Apple Safari（最新版）'
-            ];
-
-            function showFallback(titleText, d1, d2, items) {
-                title.textContent = titleText;
-                desc.textContent  = d1;
-                desc2.textContent = d2;
-                var html = '';
-                for (var i = 0; i < items.length; i++) {
-                    html += '<li>' + items[i] + '</li>';
-                }
-                list.innerHTML = html;
-                overlay.hidden = false;
-            }
-
-            if (document.documentElement.getAttribute('data-env') === 'legacy') {
-                showFallback(
-                    '⚠️ このブラウザには対応していません',
-                    'このサイトはInternet Explorerおよびレガシーブラウザに対応していません。',
-                    '以下のいずれかのブラウザをご利用ください。',
-                    browsers
-                );
-            }
-        })();
+        document.getElementById('legacyFallback').hidden = false;
     </script>
 </body>
-
 </html>

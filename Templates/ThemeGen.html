@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Fluent Theme Generator (beta)</title>
+<title>Fluent Theme Generator</title>
 <script type="text/vbscript">
 MsgBox "MSHTAからのアクセスは許可されていません。", 16, "Access Denied"
 window.close()
@@ -14,12 +14,12 @@ window.close()
 :root{
     --ui-bg:#f5f5f5;--ui-surf:#fff;--ui-text:#1a1a1a;--ui-sec:#666;
     --ui-bdr:#e0e0e0;--ui-blt:#e8e8e8;--ui-hov:#f0f0f0;
-    --ui-acc:#3a8c5c;
+    --ui-acc:#146c40;--ui-on-acc:#fff;
 }
 @media(prefers-color-scheme:dark){:root{
     --ui-bg:#1a1a1a;--ui-surf:#2a2a2a;--ui-text:#e0e0e0;--ui-sec:#999;
     --ui-bdr:#3a3a3a;--ui-blt:#333;--ui-hov:#333;
-    --ui-acc:#4a9d7a;
+    --ui-acc:#87d7a7;--ui-on-acc:#102a1b;
 }}
 body{font-family:'Segoe UI Variable','Segoe UI',system-ui,sans-serif;background:var(--ui-bg);color:var(--ui-text);line-height:1.6;overflow-x:hidden;}
 .app{display:grid;grid-template-columns:360px 1fr;height:100vh;}
@@ -45,10 +45,10 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);}
 .tg{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
 .tb{padding:9px 10px;border:2px solid var(--ui-bdr);border-radius:7px;background:var(--ui-surf);color:var(--ui-text);cursor:pointer;font-size:12px;font-weight:500;font-family:inherit;transition:all .15s;}
 .tb:hover{border-color:var(--ui-acc);background:var(--ui-hov);}
-.tb.on{border-color:var(--ui-acc);background:var(--ui-acc);color:#fff;}
+.tb.on{border-color:var(--ui-acc);background:var(--ui-acc);color:var(--ui-on-acc);}
 .acts{display:flex;flex-direction:column;gap:7px;}
 .btn{padding:9px 14px;border:none;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;}
-.bp{background:var(--ui-acc);color:#fff;}
+.bp{background:var(--ui-acc);color:var(--ui-on-acc);}
 .bp:hover{filter:brightness(.92);transform:translateY(-1px);}
 .bs{background:var(--ui-hov);color:var(--ui-text);border:1px solid var(--ui-bdr);}
 .bs:hover{background:var(--ui-bdr);}
@@ -72,7 +72,7 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);}
 <div class="app">
 <aside class="panel">
     <div class="ph">
-        <h1>Fluent Theme Generator (beta)</h1>
+        <h1>Fluent Theme Generator</h1>
         <p>1つのカラーから Light / Dark / ハイコントラストテーマを生成</p>
     </div>
     <div class="sec">
@@ -93,7 +93,7 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);}
             <div class="val" id="lv">42%</div>
         </div>
         <div class="warn-box" id="warnBox">
-            ⚠️ このベースカラーは、一部のテーマで見えにくい色となる可能性があります。
+            選択色をもとに、各テーマの文字色を見やすい明るさへ自動調整しています。
         </div>
     </div>
     <div class="sec">
@@ -113,11 +113,24 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);}
         </div>
     </div>
     <div class="sec">
+        <h2>コントロール配置テスト</h2>
+        <p style="font-size:11px;color:var(--ui-sec);margin-bottom:8px">種類を選んで追加し、プレビューの「移動」をドラッグ、または矢印キーで配置できます。追加したコントロールは操作も試せます。</p>
+        <div class="acts">
+            <label for="layoutType" class="sll">追加するコントロール</label>
+            <select id="layoutType" class="tb" aria-label="追加するコントロール"><option value="button">ボタン</option><option value="input">テキスト入力</option><option value="checkbox">チェックボックス</option><option value="select">選択リスト</option></select>
+            <button type="button" class="btn bs" id="layoutAdd">＋ 追加</button>
+            <button type="button" class="btn bs" id="layoutRemove" disabled>選択した項目を削除</button>
+            <button type="button" class="btn bs" id="layoutReset">配置をリセット</button>
+        </div>
+        <p id="layoutStatus" class="sll" aria-live="polite">配置するコントロールを追加してください。</p>
+    </div>
+    <div class="sec">
         <h2>エクスポート</h2>
         <div class="acts">
             <button class="btn bp" id="cpyBtn">📋 CSSをコピー</button>
             <button class="btn bs" id="dlBtn">💾 CSSをダウンロード</button>
             <button class="btn bs" id="ctBtn">🔍 コードを表示</button>
+            <a class="btn bs" href="./ThemeGen_Beta.html" style="text-decoration:none">Canvas 版を開く（実験版）</a>
         </div>
     </div>
 </aside>
@@ -129,8 +142,12 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);}
 </main>
 </div>
 
+<script src="./theme-core.js"></script>
 <script>
 var S={h:145,s:38,l:42,theme:'light',dev:'desktop'};
+var layoutItems = [];
+var selectedLayout = null;
+var layoutSequence = 0;
 
 function hslHex(h,s,l){
     l/=100;var a=s*Math.min(l,1-l)/100;
@@ -164,7 +181,7 @@ function checkContrast(h,s,l){
     var lum=hexLum(hex);
     var onWhite=contrastRatio(lum,1);
     var onBlack=contrastRatio(lum,0);
-    return onWhite<3.0||onBlack<3.0;
+    return ThemeCore.colors(h,s,l,'light').adjusted || ThemeCore.colors(h,s,l,'dark').adjusted;
 }
 
 function updateSliderGradients(){
@@ -195,7 +212,7 @@ function tok(h,s,l,th){
         t.accentSub='hsla('+h+','+s+'%,'+l+'%,.12)';
         t.bgMica='#f3f3f3';t.bgLayer='rgba(255,255,255,.72)';t.bgLayer2='rgba(255,255,255,.55)';
         t.stroke='rgba(0,0,0,.08)';t.strokeSt='rgba(0,0,0,.16)';
-        t.text='#1a1a1a';t.textSec='#5a5a5a';
+        t.text='#1a1a1a';t.textSec='#4d4d4d';
         t.fillHov='rgba(0,0,0,.04)';t.fillPress='rgba(0,0,0,.06)';
         t.footerBg='rgba(240,240,240,.88)';t.footerText='#333';
         t.shadow='0 2px 4px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06)';
@@ -214,9 +231,9 @@ function tok(h,s,l,th){
         t.accentSub='hsla('+h+','+as+'%,'+al+'%,.14)';
         t.bgMica='#202020';t.bgLayer='rgba(44,44,44,.78)';t.bgLayer2='rgba(56,56,56,.60)';
         t.stroke='rgba(255,255,255,.08)';t.strokeSt='rgba(255,255,255,.14)';
-        t.text='#f0f0f0';t.textSec='#9a9a9a';
+        t.text='#f0f0f0';t.textSec='#bcbcbc';
         t.fillHov='rgba(255,255,255,.06)';t.fillPress='rgba(255,255,255,.04)';
-        t.footerBg='rgba(28,28,28,.92)';t.footerText='#9a9a9a';
+        t.footerBg='rgba(28,28,28,.92)';t.footerText='#bcbcbc';
         t.shadow='0 2px 4px rgba(0,0,0,.24),0 8px 24px rgba(0,0,0,.32)';
         t.g1='radial-gradient(ellipse 80% 60% at 70% 20%,hsla('+h+','+as+'%,'+al+'%,.14) 0%,transparent 60%)';
         t.g2='radial-gradient(ellipse 50% 40% at 10% 80%,hsla('+h+','+as+'%,'+al+'%,.14) 0%,transparent 60%)';
@@ -252,6 +269,12 @@ function tok(h,s,l,th){
         t.dangerBg='transparent';t.dangerTxt='#ffffff';t.dangerBdr=t.bw+' solid #ffffff';
         t.warnBar=t.accent;t.okBar=t.accent;
     }
+    var colors=ThemeCore.colors(h,s,l,th);
+    t.accent=colors.accent;t.accentLt=colors.accentLight;t.accentSub=colors.accentSubtle;
+    if(!t.isHC){
+        t.g1='radial-gradient(ellipse 80% 60% at 70% 20%,'+t.accentSub+' 0%,transparent 60%)';
+        t.g2='radial-gradient(ellipse 50% 40% at 10% 80%,'+t.accentSub+' 0%,transparent 60%)';
+    }
     return t;
 }
 
@@ -286,6 +309,12 @@ function buildPreview(){
         '.root.narrow .nb-links.open{display:flex;}',
         '.root.narrow .nb-lnk{padding:10px 14px;border-radius:4px;}',
         '.root.narrow .nb-lnk.active::before{display:none;}',
+        '.layout-stage{height:280px;position:relative;border:1px dashed '+T.strokeSt+';border-radius:6px;background:'+T.bgLayer2+';overflow:hidden;margin:8px 0 16px;}',
+        '.layout-item{position:absolute;transform:translate(-50%,-50%);width:min(150px,calc(100% - 16px));padding:5px;border:1px solid '+T.stroke+';background:'+T.bgLayer+';border-radius:5px;display:flex;flex-direction:column;gap:4px;}',
+        '.layout-item.selected{outline:2px solid '+T.accent+';}',
+        '.layout-handle{font:inherit;font-size:11px;border:1px solid '+T.strokeSt+';border-radius:4px;background:'+T.bgLayer2+';color:'+T.text+';cursor:move;touch-action:none;}',
+        '.layout-control{font:inherit;font-size:12px;max-width:100%;border:1px solid '+T.strokeSt+';border-radius:4px;padding:5px;color:'+T.text+';background:'+T.inputBg+';}',
+        '.layout-check{display:flex;gap:6px;align-items:center;font-size:12px;color:'+T.text+';}',
         '.mc{padding:20px 20px 80px;}',
         '.root.narrow .mc{padding:12px 12px 80px;}',
         '.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}',
@@ -304,7 +333,7 @@ function buildPreview(){
         hc?'.hl:hover{text-decoration:underline;}':'',
         '.br{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;}',
         '.bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 16px;border-radius:4px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;border:none;transition:filter .15s,box-shadow .15s,transform .1s;}',
-        '.bt-acc{background:'+T.accent+';color:#fff;}',
+        '.bt-acc{background:'+T.accent+';color:'+T.ckColor+';}',
         '.bt-acc:hover{filter:brightness(.9);box-shadow:0 2px 8px rgba(0,0,0,.18);}',
         '.bt-acc:active{filter:brightness(.82);transform:scale(.98);}',
         '.bt-std{background:'+T.bgLayer2+';color:'+T.text+';border:'+T.bw+' solid '+T.strokeSt+';}',
@@ -320,7 +349,7 @@ function buildPreview(){
         '.bt-ico{padding:7px 10px;min-width:34px;}',
         '.brow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}',
         '.bdg{display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600;}',
-        '.bdg-acc{background:'+T.accent+';color:#fff;}',
+        '.bdg-acc{background:'+T.accent+';color:'+T.ckColor+';}',
         '.bdg-out{background:transparent;color:'+T.text+';border:'+T.bw+' solid '+T.strokeSt+';}',
         '.bdg-sub{background:'+T.accentSub+';color:'+T.accent+';}',
         '.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:4px;font-size:12px;font-weight:500;background:'+T.bgLayer2+';border:'+T.bw+' solid '+T.stroke+';color:'+T.textSec+';cursor:pointer;transition:background .15s,border-color .15s,color .15s;}',
@@ -403,6 +432,7 @@ function buildPreview(){
         '  <button class="nb-ham" id="nbHam" aria-expanded="false"><span></span><span></span><span></span></button>',
         '</nav>',
         '<div class="mc">',
+        '<div class="card"><div class="lbl">コントロール配置テスト</div><div class="layout-stage" id="layoutStage" aria-label="コントロール配置領域"></div></div>',
         '<div class="grid">',
         '<div class="card card-acc">',
         '  <div class="lbl">Buttons</div>',
@@ -418,7 +448,7 @@ function buildPreview(){
         '<div class="card">',
         '  <div class="lbl">Badges &amp; Tags</div>',
         '  <div class="h3 first">バッジ</div>',
-        '  <div class="brow" style="margin-bottom:12px"><span class="bdg bdg-acc">Accent</span><span class="bdg bdg-sub">Subtle</span><span class="bdg bdg-out">Outline</span><span class="bdg bdg-acc">NEW</span><span class="bdg bdg-sub">Beta</span></div>',
+        '  <div class="brow" style="margin-bottom:12px"><span class="bdg bdg-acc">Accent</span><span class="bdg bdg-sub">Subtle</span><span class="bdg bdg-out">Outline</span><span class="bdg bdg-acc">NEW</span><span class="bdg bdg-sub">Sample</span></div>',
         '  <div class="h3">タグ</div>',
         '  <div class="brow" id="tg" style="margin-bottom:12px"><span class="tag on">C#</span><span class="tag">C++</span><span class="tag on">WinUI 3</span><span class="tag">WPF</span><span class="tag">Blazor</span><span class="tag">.NET 9</span></div>',
         '  <div class="sep"></div>',
@@ -506,11 +536,7 @@ function buildPreview(){
         ham.classList.toggle('open',open);
         ham.setAttribute('aria-expanded',String(open));
     });
-    root.addEventListener('click',function(){
-        links.classList.remove('open');
-        ham.classList.remove('open');
-        ham.setAttribute('aria-expanded','false');
-    });
+
     root.querySelectorAll('.nb-lnk').forEach(function(lnk){
         lnk.addEventListener('click',function(e){
             e.stopPropagation();
@@ -523,7 +549,7 @@ function buildPreview(){
     var selDrop=root.querySelector('#selDrop');
     var selLbl=root.querySelector('#selLbl');
     selBtn.addEventListener('click',function(e){e.stopPropagation();selBtn.classList.toggle('open');selDrop.classList.toggle('open');});
-    root.addEventListener('click',function(){selBtn.classList.remove('open');selDrop.classList.remove('open');});
+    root.onclick=function(){links.classList.remove('open');ham.classList.remove('open');ham.setAttribute('aria-expanded','false');selBtn.classList.remove('open');selDrop.classList.remove('open');};
     root.querySelectorAll('.sel-opt').forEach(function(opt){
         opt.addEventListener('click',function(e){
             e.stopPropagation();
@@ -551,12 +577,69 @@ function buildPreview(){
     root.querySelectorAll('#tg .tag').forEach(function(el){
         el.addEventListener('click',function(){el.classList.toggle('on');});
     });
+    renderLayout();
 }
 
-function genCSS(){
-    var h=S.h,s=S.s,l=S.l;
-    var cl=function(v,lo,hi){return Math.max(lo,Math.min(hi,v));};
-    return'@charset "UTF-8";\n\nhtml, body {\n    width: 100%;\n    overflow-x: hidden;\n    overflow-y: auto;\n    margin: 0;\n    padding: 0;\n}\n\n:root {\n    color-scheme: light dark;\n\n    --accent:        hsl('+h+', '+s+'%, '+l+'%);\n    --accent-light:  hsl('+h+', '+cl(s+15,0,100)+'%, '+cl(l+22,0,85)+'%);\n    --accent-subtle: hsla('+h+', '+s+'%, '+l+'%, 0.12);\n\n    --bg-mica:       #f3f3f3;\n    --bg-layer:      rgba(255, 255, 255, 0.72);\n    --bg-layer2:     rgba(255, 255, 255, 0.55);\n    --stroke:        rgba(0, 0, 0, 0.08);\n    --stroke-strong: rgba(0, 0, 0, 0.16);\n    --text:          #1a1a1a;\n    --text-sec:      #5a5a5a;\n    --fill-hover:    rgba(0, 0, 0, 0.04);\n    --fill-press:    rgba(0, 0, 0, 0.06);\n    --footer-bg:     rgba(240, 240, 240, 0.88);\n    --footer-text:   #333;\n    --shadow-card:   0 2px 4px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);\n    --radius:        8px;\n    --radius-sm:     4px;\n}\n\n@media (prefers-color-scheme: dark) {\n    :root {\n        --accent:        hsl('+h+', '+cl(s+10,0,90)+'%, '+cl(l+15,0,65)+'%);\n        --accent-light:  hsl('+h+', '+cl(s+20,0,100)+'%, '+cl(l+25,0,75)+'%);\n        --accent-subtle: hsla('+h+', '+cl(s+10,0,90)+'%, '+cl(l+15,0,65)+'%, 0.16);\n        --bg-mica:       #202020;\n        --bg-layer:      rgba(44, 44, 44, 0.78);\n        --bg-layer2:     rgba(56, 56, 56, 0.60);\n        --stroke:        rgba(255, 255, 255, 0.08);\n        --stroke-strong: rgba(255, 255, 255, 0.14);\n        --text:          #f0f0f0;\n        --text-sec:      #9a9a9a;\n        --fill-hover:    rgba(255, 255, 255, 0.06);\n        --fill-press:    rgba(255, 255, 255, 0.04);\n        --footer-bg:     rgba(28, 28, 28, 0.92);\n        --footer-text:   #9a9a9a;\n        --shadow-card:   0 2px 4px rgba(0,0,0,.24), 0 8px 24px rgba(0,0,0,.32);\n    }\n}\n\n@media (prefers-contrast: more) {\n    :root {\n        --accent:        hsl('+h+', '+cl(s-5,30,100)+'%, '+cl(l-10,20,50)+'%);\n        --accent-light:  hsl('+h+', '+cl(s-5,30,100)+'%, '+cl(l-10,20,50)+'%);\n        --accent-subtle: transparent;\n        --bg-mica:       #ffffff;\n        --bg-layer:      #ffffff;\n        --bg-layer2:     #f0f0f0;\n        --stroke:        #000000;\n        --stroke-strong: #000000;\n        --text:          #000000;\n        --text-sec:      #000000;\n        --fill-hover:    #e0e0e0;\n        --fill-press:    #c8c8c8;\n        --footer-bg:     #ffffff;\n        --footer-text:   #000000;\n        --shadow-card:   none;\n    }\n}\n\n@media (prefers-color-scheme: dark) and (prefers-contrast: more) {\n    :root {\n        --accent:        hsl('+h+', '+cl(s+20,0,85)+'%, '+cl(l+30,0,75)+'%);\n        --accent-light:  hsl('+h+', '+cl(s+20,0,85)+'%, '+cl(l+30,0,75)+'%);\n        --accent-subtle: transparent;\n        --bg-mica:       #000000;\n        --bg-layer:      #000000;\n        --bg-layer2:     #1a1a1a;\n        --stroke:        #ffffff;\n        --stroke-strong: #ffffff;\n        --text:          #ffffff;\n        --text-sec:      #ffffff;\n        --fill-hover:    #2a2a2a;\n        --fill-press:    #3a3a3a;\n        --footer-bg:     #000000;\n        --footer-text:   #ffffff;\n        --shadow-card:   none;\n    }\n}\n\nbody {\n    user-select: none;\n    background-color: var(--bg-mica);\n    background-image:\n        radial-gradient(ellipse 80% 60% at 70% 20%, var(--accent-subtle) 0%, transparent 60%),\n        radial-gradient(ellipse 50% 40% at 10% 80%, var(--accent-subtle) 0%, transparent 60%);\n    color: var(--text);\n    font-family: \'Segoe UI Variable\', \'Segoe UI\', \'メイリオ\', Meiryo, \'ヒラギノ角ゴ ProN\', \'Hiragino Kaku Gothic ProN\', sans-serif;\n    font-size: 14px;\n    line-height: 1.6;\n    margin: 0; padding: 0;\n    min-height: 100vh;\n    box-sizing: border-box;\n    transition: background-color 0.25s ease, color 0.25s ease;\n}';
+function genCSS(){ return ThemeCore.generateCSS(S.h,S.s,S.l); }
+
+function renderLayout(){
+    var host=document.getElementById('pframe');
+    var stage=host._shadow && host._shadow.querySelector('#layoutStage');
+    if(!stage) return;
+    stage.replaceChildren();
+    layoutItems.forEach(function(item){
+        var box=document.createElement('div');
+        box.className='layout-item'+(item.id===selectedLayout?' selected':'');
+        box.style.left=item.x+'%';box.style.top=item.y+'%';
+        var handle=document.createElement('button');
+        handle.type='button';handle.className='layout-handle';handle.textContent='↕ 移動';
+        handle.setAttribute('aria-label',item.label+'を選択して移動');
+        var control;
+        if(item.type==='checkbox'){
+            control=document.createElement('label');control.className='layout-check';
+            var check=document.createElement('input');check.type='checkbox';check.checked=!!item.checked;
+            check.addEventListener('change',function(){item.checked=check.checked;});
+            control.append(check,document.createTextNode('チェック項目'));
+        } else {
+            control=document.createElement(item.type==='input'?'input':item.type==='select'?'select':'button');
+            control.className='layout-control';control.setAttribute('aria-label',item.label);
+            if(item.type==='input'){control.placeholder='テキストを入力';control.value=item.value||'';control.addEventListener('input',function(){item.value=control.value;});}
+            else if(item.type==='select'){['選択してください','項目 1','項目 2'].forEach(function(text){var o=document.createElement('option');o.textContent=text;control.appendChild(o);});control.selectedIndex=item.choice||0;control.addEventListener('change',function(){item.choice=control.selectedIndex;});}
+            else {control.type='button';control.textContent='サンプルボタン';}
+        }
+        box.addEventListener('pointerdown',function(){selectLayout(item.id,box);});
+        box.addEventListener('focusin',function(){selectLayout(item.id,box);});
+        handle.addEventListener('pointerdown',function(e){
+            if(e.button!==0) return;
+            e.preventDefault();selectLayout(item.id,box);handle.focus();handle.setPointerCapture(e.pointerId);
+            var bounds=stage.getBoundingClientRect(),rect=box.getBoundingClientRect();
+            var startX=e.clientX,startY=e.clientY,initialX=item.x,initialY=item.y;
+            function move(ev){
+                var mx=rect.width/(2*bounds.width)*100,my=rect.height/(2*bounds.height)*100;
+                item.x=Math.max(mx,Math.min(100-mx,initialX+(ev.clientX-startX)/bounds.width*100));
+                item.y=Math.max(my,Math.min(100-my,initialY+(ev.clientY-startY)/bounds.height*100));
+                box.style.left=item.x+'%';box.style.top=item.y+'%';
+            }
+            function end(){handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',end);}
+            handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
+        });
+        handle.addEventListener('keydown',function(e){
+            var dx=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,dy=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;
+            if(!dx&&!dy)return;e.preventDefault();
+            var bounds=stage.getBoundingClientRect(),rect=box.getBoundingClientRect();
+            var mx=rect.width/(2*bounds.width)*100,my=rect.height/(2*bounds.height)*100;
+            item.x=Math.max(mx,Math.min(100-mx,item.x+dx*2));item.y=Math.max(my,Math.min(100-my,item.y+dy*2));
+            box.style.left=item.x+'%';box.style.top=item.y+'%';
+        });
+        box.append(handle,control);stage.appendChild(box);
+    });
+    document.getElementById('layoutRemove').disabled=selectedLayout===null;
+    document.getElementById('layoutStatus').textContent=layoutItems.length+' 個を配置中。移動ボタンをドラッグするか矢印キーで移動できます。';
+}
+function selectLayout(id,box){
+    selectedLayout=id;
+    box.parentNode.querySelectorAll('.layout-item').forEach(function(el){el.classList.toggle('selected',el===box);});
+    document.getElementById('layoutRemove').disabled=false;
 }
 
 function update(){
@@ -580,6 +663,19 @@ var _ro=new ResizeObserver(function(entries){
     });
 });
 _ro.observe(document.getElementById('pframe'));
+
+document.getElementById('layoutAdd').addEventListener('click',function(){
+    var type=document.getElementById('layoutType').value;
+    var labels={button:'ボタン',input:'テキスト入力',checkbox:'チェックボックス',select:'選択リスト'};
+    var n=layoutSequence++;
+    var item={id:n,type:type,label:labels[type]+' '+(n+1),x:50,y:25+(n%4)*17};
+    layoutItems.push(item);selectedLayout=item.id;renderLayout();
+});
+document.getElementById('layoutRemove').addEventListener('click',function(){
+    layoutItems=layoutItems.filter(function(item){return item.id!==selectedLayout;});
+    selectedLayout=null;renderLayout();
+});
+document.getElementById('layoutReset').addEventListener('click',function(){layoutItems=[];selectedLayout=null;renderLayout();});
 
 document.getElementById('hs').addEventListener('input',function(e){S.h=+e.target.value;update();});
 document.getElementById('ss').addEventListener('input',function(e){S.s=+e.target.value;update();});

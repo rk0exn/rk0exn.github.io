@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ThemeGen Canvas Beta</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#151c24}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+</style>
+<script defer src="./theme-core.js"></script>
+</head>
+<body>
+<canvas id="app" tabindex="-1" role="img" aria-label="テーマとコントロール配置のプレビュー。操作には続くフォームを利用できます。">このベータ版は Canvas 対応ブラウザーが必要です。</canvas>
+<div id="accessibleControls" class="sr-only" role="group" aria-label="ThemeGen の操作"></div>
+<textarea id="inputBridge" aria-label="文字入力" tabindex="-1" autocapitalize="off" autocomplete="off" spellcheck="false" style="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none"></textarea>
+<div id="live" class="sr-only" aria-live="polite"></div>
+<script>
+'use strict';
+const canvas = document.getElementById('app');
+const ctx = canvas.getContext('2d');
+const live = document.getElementById('live');
+const inputBridge = document.getElementById('inputBridge');
+const accessibleControls = document.getElementById('accessibleControls');
+const accessibleNodes = new Map();
+const S = { h:145, s:38, l:42, theme:'light', dev:'desktop', code:false, hex:'', editing:false, sideScroll:0, codeScroll:0, codeScrollX:0, previewScroll:0, focus:-1, message:'', items:[], selected:null, checks:{}, toggle:false, radio:0, select:0 };
+const kinds = ['ボタン','テキスト','入力欄','チェック','トグル','プログレス','ラジオ','選択リスト','タグ'];
+let width, height, side, stage, regions=[], dragging=null, scrollMax=0, frame=0;
+
+function redraw(){ if(!frame) frame=requestAnimationFrame(()=>{frame=0;render();}); }
+function announce(message){S.message=message;live.textContent=message;redraw();}
+function rect(x,y,w,h,color,r=6,stroke){
+  if(w<=0||h<=0)return;
+  ctx.beginPath();ctx.roundRect(x,y,w,h,Math.min(r,w/2,h/2));ctx.fillStyle=color;ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+}
+function text(value,x,y,color='#e8eef5',size=13,weight='400',max){
+  ctx.font=`${weight} ${size}px "Segoe UI", "Meiryo", sans-serif`;ctx.fillStyle=color;ctx.textBaseline='middle';
+  if(max)ctx.fillText(String(value),x,y,max);else ctx.fillText(String(value),x,y);
+}
+function region(x,y,w,h,role,label,action,extra={}){
+  const target={x,y,w,h,role,label,action,...extra};regions.push(target);return target;
+}
+function button(x,y,w,h,label,action,selected=false,area='side'){
+  rect(x,y,w,h,selected?'#2563a6':'#303c4a',6,selected?'#7db8f5':'#536171');
+  text(label,x+10,y+h/2,'#f5f8fc',12,selected?'600':'400',w-20);
+  return region(x,y,w,h,'button',label,action,{area});
+}
+function slider(y,key,label,max){
+  const x=18, w=side.w-36, trackX=x+2, trackW=w-4;
+  text(label,x,y,'#e8eef5',12,'600');text(Math.round(S[key])+(key==='h'?'°':'%'),x+w-49,y,'#e8eef5',12,'500');
+  const ty=y+19;
+  const g=ctx.createLinearGradient(trackX,0,trackX+trackW,0);
+  if(key==='h'){for(let i=0;i<=360;i+=60)g.addColorStop(i/360,`hsl(${i} 100% 50%)`);}
+  else if(key==='s'){g.addColorStop(0,`hsl(${S.h} 0% 50%)`);g.addColorStop(1,`hsl(${S.h} 100% 50%)`);}
+  else{g.addColorStop(0,'#000');g.addColorStop(.5,`hsl(${S.h} ${S.s}% 50%)`);g.addColorStop(1,'#fff');}
+  rect(trackX,ty,trackW,8,g,4);const px=trackX+trackW*S[key]/max;
+  ctx.beginPath();ctx.arc(px,ty+4,8,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#192333';ctx.stroke();
+  region(trackX,ty-10,trackW,28,'slider',label,()=>{}, {area:'side',key,max,trackX,trackW});
+}
+function setSlider(r,x){S[r.key]=Math.round(Math.max(0,Math.min(1,(x-r.trackX)/r.trackW))*r.max);S.hex=ThemeCore.hslHex(S.h,S.s,S.l);redraw();}
+function resetItems(){S.previewScroll=0;S.items=[{id:1,kind:'ボタン',x:24,y:32},{id:2,kind:'テキスト',x:24,y:88},{id:3,kind:'入力欄',x:24,y:138},{id:4,kind:'チェック',x:24,y:196},{id:5,kind:'トグル',x:24,y:246},{id:6,kind:'プログレス',x:24,y:296}];S.selected=null;}
+function addItem(kind){
+  const areaWidth=Math.max(110,stage.area?.w || 320), dims=itemSizes[kind], iw=Math.min(dims[0],areaWidth);
+  const positions=projectItems(areaWidth);
+  const collides=(x,y)=>positions.some(p=>[p,{...p,x:p.item.x,y:p.item.y}].some(q=>x<q.x+q.w+8&&x+iw+8>q.x&&y<q.y+q.h+8&&y+dims[1]+8>q.y));
+  let x=0,y=0,found=false;
+  const limit=Math.max(600,...S.items.map(item=>item.y+itemSizes[item.kind][1]+80));
+  for(y=8;y<=limit&&!found;y+=16){for(x=8;x<=Math.max(8,areaWidth-iw);x+=16){if(!collides(x,y)){found=true;break;}}}
+  if(found)y-=16;else{x=8;y=limit;}
+  const item={id:Date.now()+Math.random(),kind,x,y};S.items.push(item);S.selected=item.id;
+  if(stage.area)S.previewScroll=Math.max(0,item.y+itemSizes[kind][1]-stage.area.h+16);
+  announce(kind+'を追加しました。ドラッグまたは矢印キーで移動できます。');
+}
+function removeItem(){
+ if(S.selected===null){announce('削除するコントロールを選択してください。');return;}
+ const id=S.selected,index=S.items.findIndex(item=>item.id===id),focused=accessibleNodes.get('item-'+id)===document.activeElement;
+ const neighbor=S.items[index+1]||S.items[index-1];
+ S.items=S.items.filter(item=>item.id!==id);S.selected=null;
+ if(focused)S.pendingFocus=neighbor?'item-'+neighbor.id:'add-ボタン';
+ announce('選択したコントロールを削除しました。');
+}
+function setTheme(theme){S.theme=theme;announce('プレビューを'+({'light':'ライト','dark':'ダーク','hc-light':'高コントラストライト','hc-dark':'高コントラストダーク'})[theme]+'に変更しました。');}
+function beginInput(mode, initial){S.editing=mode==='hex';inputBridge.value=initial;inputBridge.setAttribute('aria-label',mode==='hex'?'カラーコードを入力':'プレビュー入力欄');inputBridge.focus({preventScroll:true});if(mode==='hex')inputBridge.select();else inputBridge.setSelectionRange(initial.length,initial.length);redraw();}
+function setDevice(dev){S.dev=dev;announce(dev==='mobile'?'モバイルプレビュー':'デスクトッププレビュー');}
+function buttonRow(y, labels, actions, selected){const gap=8,w=(side.w-44)/2;button(18,y,w,32,labels[0],actions[0],selected===0);button(26+w,y,w,32,labels[1],actions[1],selected===1);}
+async function copyCSS(){try{await navigator.clipboard.writeText(ThemeCore.generateCSS(S.h,S.s,S.l));announce('CSS をコピーしました。');}catch(e){announce('コピーできません。HTTPS または localhost で開くか、ダウンロードしてください。');}}
+function downloadCSS(){const blob=new Blob([ThemeCore.generateCSS(S.h,S.s,S.l)],{type:'text/css;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='global.css';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);announce('CSS をダウンロードしました。');}
+function drawSide(){
+  ctx.save();ctx.beginPath();ctx.rect(side.x,side.y,side.w,side.h);ctx.clip();ctx.translate(0,-S.sideScroll);
+  rect(side.x,side.y,side.w,Math.max(side.h,1150),'#202a35',0);
+  text('ThemeGen Canvas Beta',18,28,'#fff',18,'700');text('設定とコントロール配置テスト',18,52,'#b6c4d2',12);
+  text('ベースカラー',18,87,'#fff',14,'700');
+  rect(18,102,30,30,ThemeCore.hslHex(S.h,S.s,S.l),5,'#8495a5');
+  const current=S.editing?S.hex:ThemeCore.hslHex(S.h,S.s,S.l);
+  rect(57,102,side.w-75,30,'#17212b',5,S.editing?'#88c4ff':'#526170');
+  text(current+(S.editing?'_':''),68,117,'#fff',13,'500');
+  region(57,102,side.w-75,30,'field','カラーコード。Enter で確定',()=>{S.hex=ThemeCore.hslHex(S.h,S.s,S.l);beginInput('hex',S.hex);announce('カラーコードを入力し Enter で確定してください。');},{area:'side'});
+  slider(157,'h','Hue',360);slider(211,'s','Saturation',100);slider(265,'l','Lightness',100);
+  text('プレビューテーマ',18,320,'#fff',14,'700');
+  buttonRow(339,['ライト','ダーク'],[()=>setTheme('light'),()=>setTheme('dark')],S.theme==='light'?0:S.theme==='dark'?1:-1);
+  buttonRow(378,['HC ライト','HC ダーク'],[()=>setTheme('hc-light'),()=>setTheme('hc-dark')],S.theme==='hc-light'?0:S.theme==='hc-dark'?1:-1);
+  text('プレビューサイズ',18,434,'#fff',14,'700');
+  buttonRow(453,['Desktop','Mobile'],[()=>setDevice('desktop'),()=>setDevice('mobile')],S.dev==='desktop'?0:1);
+  text('配置するコントロール',18,510,'#fff',14,'700');
+  kinds.forEach((k,i)=>button(18+(i%2)*((side.w-44)/2+8),529+Math.floor(i/2)*39,(side.w-44)/2,31,'+ '+k,()=>addItem(k)));
+  buttonRow(729,['選択を削除','配置をリセット'],[removeItem,()=>{resetItems();announce('配置をリセットしました。');}],-1);
+  text('ドラッグで移動 / Delete で削除',18,783,'#b6c4d2',11);
+  text('エクスポート',18,819,'#fff',14,'700');
+  button(18,837,side.w-36,34,'CSS をコピー',copyCSS);
+  button(18,879,side.w-36,34,'CSS をダウンロード',downloadCSS);
+  button(18,921,side.w-36,34,S.code?'プレビューを表示':'コードを表示',()=>{S.code=!S.code;S.codeScroll=0;S.codeScrollX=0;announce(S.code?'CSS コード表示':'プレビュー表示');});
+  if(S.message)text(S.message,18,983,'#d1e7ff',11,'400',side.w-36);
+  ctx.restore();
+  scrollMax=Math.max(0,1010-side.h);
+  if(scrollMax){let h=Math.max(24,side.h*side.h/1010), y=side.y+(side.h-h)*S.sideScroll/scrollMax;rect(side.w-5,y,3,h,'#718295',2);}
+}
+function previewPalette(){
+ const dark=S.theme.endsWith('dark'),hc=S.theme.startsWith('hc');
+ const colors=ThemeCore.colors(S.h,S.s,S.l,S.theme);
+ return {bg:hc?(dark?'#000':'#fff'):(dark?'#202020':'#f3f3f3'),surface:hc?(dark?'#101010':'#fff'):(dark?'#2c2c2c':'#fff'),text:hc?(dark?'#fff':'#000'):(dark?'#f0f0f0':'#1a1a1a'),secondary:hc?(dark?'#fff':'#000'):(dark?'#bcbcbc':'#4d4d4d'),border:hc?(dark?'#fff':'#000'):(dark?'#5a5a5a':'#d4d4d4'),...colors,onAccent:ThemeCore.contrast(colors.accent,'#000000')>=ThemeCore.contrast(colors.accent,'#ffffff')?'#000':'#fff'};
+}
+// Project saved positions into the current viewport without overwriting the layout.
+// Only resolve overlaps newly introduced by width clamping; intentional overlaps remain.
+function projectItems(areaWidth){
+  const placed=[];
+  const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  for(const item of S.items){
+    const size=itemSizes[item.kind],w=Math.min(size[0],areaWidth),h=size[1];
+    const raw={x:item.x,y:item.y,w,h};let candidate={item,x:Math.max(0,Math.min(item.x,Math.max(0,areaWidth-w))),y:item.y,w,h};
+    const collision=p=>placed.some(other=>overlap(p,other)&&!overlap(raw,{...other,x:other.item.x,y:other.item.y}));
+    if(collision(candidate)){
+      const limit=Math.max(600,...placed.map(p=>p.y+p.h+32));let found=false;
+      for(let y=item.y;y<=limit&&!found;y+=16){for(let x=0;x<=Math.max(0,areaWidth-w);x+=16){const p={item,x,y,w,h};if(!collision(p)){candidate=p;found=true;break;}}}
+      if(!found)candidate={item,x:0,y:limit+16,w,h};
+    }
+    placed.push(candidate);
+  }
+  return placed;
+}
+function drawPreview(){
+  const x=stage.x,y=stage.y,w=stage.w,h=stage.h;
+  rect(x,y,w,h,'#141d26',0);
+  text('配置テスト',x+20,y+28,'#f4f8fc',17,'700');
+  text(S.code?'コードはスクロールやドラッグで閲覧できます。':'コントロールを追加し、ドラッグして配置できます。',x+20,y+52,'#b6c4d2',12,'400',w-40);
+  if(S.code){
+    const lines=ThemeCore.generateCSS(S.h,S.s,S.l).split('\n'); const lineH=18;const start=Math.floor(S.codeScroll/lineH);const count=Math.ceil((h-90)/lineH)+1;
+    ctx.save();ctx.beginPath();ctx.rect(x+16,y+76,w-32,h-92);ctx.clip();rect(x+16,y+76,w-32,h-92,'#0d141b',6);
+    ctx.font='12px Consolas, monospace';ctx.textBaseline='top';ctx.fillStyle='#e2edf7';
+    for(let n=start;n<Math.min(lines.length,start+count);n++)ctx.fillText(lines[n],x+27-S.codeScrollX,y+84+(n-start)*lineH);
+    ctx.restore();return;
+  }
+  const t=previewPalette();const boardW=Math.min(w-32,S.dev==='mobile'?375:900), boardH=Math.max(80,h-100);
+  const bx=x+(w-boardW)/2,by=y+78;
+  if(boardW<20)return;
+  ctx.save();ctx.beginPath();ctx.rect(bx,by,boardW,boardH);ctx.clip();
+  rect(bx,by,boardW,boardH,t.bg,6,t.border);rect(bx,by,boardW,42,t.surface,0);
+  text('サンプルサイト',bx+16,by+21,t.text,13,'700');text(S.dev==='mobile'?'☰':'ホーム     作品     お問い合わせ',bx+Math.max(145,boardW-230),by+21,t.secondary,11,'400',boardW-150);
+  rect(bx+14,by+55,boardW-28,Math.max(40,boardH-70),t.surface,6,t.border);
+  const area={x:bx+20,y:by+61,w:boardW-40,h:Math.max(24,boardH-82)};
+  area.positions=projectItems(area.w);
+  area.virtualH=Math.max(600,...area.positions.map(pos=>pos.y+pos.h+20));
+  const maxScroll=Math.max(0,area.virtualH-area.h);
+  S.previewScroll=Math.max(0,Math.min(maxScroll,S.previewScroll));
+  ctx.save();ctx.beginPath();ctx.rect(area.x,area.y,area.w,area.h);ctx.clip();
+  area.positions.forEach(pos=>drawItem(pos.item,area,t,pos));
+  ctx.restore();
+  if(maxScroll){const thumbH=Math.max(24,area.h*area.h/area.virtualH);rect(area.x+area.w-5,area.y+(area.h-thumbH)*S.previewScroll/maxScroll,3,thumbH,t.secondary,2);}
+  ctx.restore();
+  stage.area=area;
+}
+function drawItem(item,area,t,pos){
+  const iw=pos.w,ih=pos.h;
+  const x=area.x+pos.x,y=area.y+pos.y-S.previewScroll;
+  if(item.kind==='ボタン'){rect(x,y,iw,ih,t.accent,4);text('ボタン',x+12,y+ih/2,t.onAccent||'#fff',12,'600');}
+  if(item.kind==='テキスト')text('テキストを配置',x,y+ih/2,t.text,13);
+  if(item.kind==='入力欄'){rect(x,y,iw,ih,t.surface,4,t.border);text(item.value||(S.inputId===item.id?'入力してください':'入力欄'),x+10,y+ih/2,item.value?t.text:t.secondary,12,'400',iw-20);}
+  if(item.kind==='チェック'){rect(x,y+7,18,18,S.checks[item.id]?t.accent:t.surface,3,t.border);if(S.checks[item.id])text('✓',x+3,y+16,t.onAccent||'#fff',12,'700');text('チェックボックス',x+26,y+16,t.text,12);}
+  if(item.kind==='トグル'){rect(x,y+6,36,20,S.checks[item.id]?t.accent:t.border,10);ctx.beginPath();ctx.arc(x+(S.checks[item.id]?26:10),y+16,7,0,7);ctx.fillStyle=t.surface;ctx.fill();text('トグル',x+44,y+16,t.text,12);}
+  if(item.kind==='プログレス'){rect(x,y+9,iw,10,t.border,5);rect(x,y+9,iw*.62,10,t.accent,5);}
+  if(item.kind==='ラジオ'){ctx.beginPath();ctx.arc(x+9,y+16,8,0,Math.PI*2);ctx.strokeStyle=t.border;ctx.stroke();if(S.checks[item.id]){ctx.beginPath();ctx.arc(x+9,y+16,5,0,Math.PI*2);ctx.fillStyle=t.accent;ctx.fill();}text('ラジオボタン',x+26,y+16,t.text,12);}
+  if(item.kind==='選択リスト'){rect(x,y,iw,ih,t.surface,4,t.border);text(['C# / .NET','C++ / Win32','Web フロントエンド'][item.value||0],x+10,y+ih/2,t.text,12);text('▼',x+iw-25,y+ih/2,t.secondary,11);}
+  if(item.kind==='タグ'){rect(x,y,iw,ih,S.checks[item.id]?t.accent:t.surface,14,t.border);text('タグ',x+14,y+ih/2,S.checks[item.id]?t.onAccent:t.text,12);}
+  if(S.selected===item.id){ctx.strokeStyle=t.accent;ctx.lineWidth=2;ctx.setLineDash([4,3]);ctx.strokeRect(x-3,y-3,iw+6,ih+6);ctx.setLineDash([]);}
+  const l=Math.max(x,area.x),top=Math.max(y,area.y),right=Math.min(x+iw,area.x+area.w),bottom=Math.min(y+ih,area.y+area.h);
+  if(right>l&&bottom>top)region(l,top,right-l,bottom-top,'item',item.kind,()=>{S.selected=item.id;redraw();},{area:'preview',item,areaRect:area,drawX:x,drawY:y,itemWidth:iw,itemHeight:ih});
+}
+// The off-screen controls expose real roles and state while Canvas remains the visual UI.
+function syncAccessibleControls(){
+  const specs=[];
+  const add=(key,label,action,pressed)=>specs.push({key,label,action,pressed});
+  add('hex','カラーコードを編集。現在 '+ThemeCore.hslHex(S.h,S.s,S.l),()=>{S.hex=ThemeCore.hslHex(S.h,S.s,S.l);beginInput('hex',S.hex);});
+  [['h','Hue',360],['s','Saturation',100],['l','Lightness',100]].forEach(([key,label,max])=>specs.push({key:'slider-'+key,label,range:key,max}));
+  [['light','ライト'],['dark','ダーク'],['hc-light','高コントラスト ライト'],['hc-dark','高コントラスト ダーク']].forEach(([value,label])=>add('theme-'+value,'テーマ '+label,()=>setTheme(value),S.theme===value));
+  [['desktop','デスクトップ'],['mobile','モバイル']].forEach(([value,label])=>add('device-'+value,'プレビュー '+label,()=>setDevice(value),S.dev===value));
+  kinds.forEach(kind=>add('add-'+kind,kind+'を追加',()=>addItem(kind)));
+  add('remove','選択したコントロールを削除',removeItem);
+  add('reset','配置をリセット',()=>{resetItems();announce('配置をリセットしました。');});
+  add('copy','CSS をコピー',copyCSS);add('download','CSS をダウンロード',downloadCSS);
+  add('code',S.code?'プレビューを表示':'CSS コードを表示',()=>{S.code=!S.code;S.codeScroll=0;S.codeScrollX=0;announce(S.code?'CSS コード表示':'プレビュー表示');});
+  S.items.forEach((item,i)=>{
+    const state=['チェック','トグル','ラジオ','タグ'].includes(item.kind)?(S.checks[item.id]?'、オン':'、オフ'):item.kind==='入力欄'&&item.value?'、内容 '+item.value:item.kind==='選択リスト'?'、'+['C# / .NET','C++ / Win32','Web フロントエンド'][item.value||0]:'';
+    add('item-'+item.id,`${item.kind} ${i+1}${state}、位置 ${Math.round(item.x)}, ${Math.round(item.y)}。Enter で操作、矢印キーで移動、Delete で削除`,()=>{S.selected=item.id;activateItem(item);},S.selected===item.id);
+    specs[specs.length-1].item=item;
+  });
+  const present=new Set(specs.map(spec=>spec.key));
+  accessibleNodes.forEach((node,key)=>{if(!present.has(key)){node.remove();accessibleNodes.delete(key);}});
+  specs.forEach(spec=>{
+    let node=accessibleNodes.get(spec.key);
+    if(!node){
+      node=document.createElement(spec.range?'input':'button');
+      if(spec.range){node.type='range';node.min='0';node.step='1';}
+      else node.type='button';
+      node.addEventListener('focus',()=>{
+        const current=node._spec;
+        if(current.item){S.focus=-1;S.selected=current.item.id;if(stage.area){const item=current.item,pos=stage.area.positions.find(p=>p.item===item)||item;if(pos.y<S.previewScroll)S.previewScroll=pos.y;else if(pos.y+itemSizes[item.kind][1]>S.previewScroll+stage.area.h)S.previewScroll=Math.max(0,pos.y+itemSizes[item.kind][1]-stage.area.h);}}
+        else {const key=current.key;const shortLabel=key==='hex'?'カラーコード。Enter で確定':key.startsWith('theme-')?({'light':'ライト','dark':'ダーク','hc-light':'HC ライト','hc-dark':'HC ダーク'})[key.slice(6)]:key==='device-desktop'?'Desktop':key==='device-mobile'?'Mobile':key.startsWith('add-')?'+ '+key.slice(4):key==='remove'?'選択を削除':key==='reset'?'配置をリセット':key==='code'?(S.code?'プレビューを表示':'コードを表示'):current.label;const index=regions.findIndex(r=>r.label===shortLabel);if(index>=0){S.focus=index;const r=regions[index];if(r.area==='side'){if(r.y<S.sideScroll)S.sideScroll=r.y;else if(r.y+r.h>S.sideScroll+side.h)S.sideScroll=r.y+r.h-side.h;}}}
+        redraw();
+      });
+      node.addEventListener('click',()=>{const current=node._spec;if(current.action){S.returnControl=(current.key==='hex'||current.item?.kind==='入力欄')?node:null;current.action();redraw();}});
+      node.addEventListener('input',()=>{const current=node._spec;if(current.range){S[current.range]=Number(node.value);S.hex=ThemeCore.hslHex(S.h,S.s,S.l);redraw();}});
+      node.addEventListener('keydown',e=>{
+        const spec=node._spec;
+        if(spec.key==='code'&&S.code&&['PageUp','PageDown','ArrowLeft','ArrowRight'].includes(e.key)){scrollCode(S.codeScrollX+(e.key==='ArrowLeft'?-80:e.key==='ArrowRight'?80:0),S.codeScroll+(e.key==='PageUp'?-200:e.key==='PageDown'?200:0));e.preventDefault();return;}
+        const item=spec.item;if(!item)return;
+        if(e.key==='Delete'||e.key==='Backspace'){S.selected=item.id;removeItem();e.preventDefault();return;}
+        if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+        const area=stage.area,size=itemSizes[item.kind];if(!area)return;const pos=area.positions.find(p=>p.item===item)||item;
+        item.x=Math.max(0,Math.min(Math.max(0,area.w-Math.min(size[0],area.w)),pos.x+(e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0)));
+        item.y=Math.max(0,Math.min(Math.max(0,area.virtualH-size[1]),pos.y+(e.key==='ArrowDown'?5:e.key==='ArrowUp'?-5:0)));
+        if(item.y<S.previewScroll)S.previewScroll=item.y;else if(item.y+size[1]>S.previewScroll+area.h)S.previewScroll=item.y+size[1]-area.h;
+        announce(item.kind+' の位置 '+Math.round(item.x)+', '+Math.round(item.y));e.preventDefault();
+      });
+      accessibleNodes.set(spec.key,node);accessibleControls.appendChild(node);
+    }
+    node._spec=spec;
+    if(spec.range){node.max=String(spec.max);node.value=String(Math.round(S[spec.range]));node.setAttribute('aria-label',spec.label);node.setAttribute('aria-valuetext',node.value+(spec.range==='h'?' 度':' パーセント'));}
+    else{if(node.textContent!==spec.label)node.textContent=spec.label;if(spec.pressed===undefined)node.removeAttribute('aria-pressed');else node.setAttribute('aria-pressed',String(spec.pressed));}
+  });
+  if(S.pendingFocus){const node=accessibleNodes.get(S.pendingFocus);S.pendingFocus=null;if(node)node.focus({preventScroll:true});}
+}
+function render(){
+  const dpr=Math.min(devicePixelRatio||1,2);width=canvas.clientWidth;height=canvas.clientHeight;
+  if(canvas.width!==Math.round(width*dpr)||canvas.height!==Math.round(height*dpr)){canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);regions=[];
+  if(!window.ThemeCore){rect(0,0,width,height,'#151c24',0);text('テーマエンジンを読み込めませんでした。',20,30,'#fff',14);return;}
+  const small=width<700;side=small?{x:0,y:0,w:width,h:Math.min(380,Math.round(height*.48))}:{x:0,y:0,w:Math.min(310,width*.38),h:height};
+  stage=small?{x:0,y:side.h,w:width,h:height-side.h}:{x:side.w,y:0,w:width-side.w,h:height};
+  S.sideScroll=Math.max(0,Math.min(S.sideScroll,Math.max(0,1010-side.h)));
+  drawSide();drawPreview();
+  syncAccessibleControls();
+  if(S.focus>=regions.length)S.focus=-1;
+  if(S.focus>=0){const r=regions[S.focus];let ry=r.y-(r.area==='side'?S.sideScroll:0);if(r.area!=='side'||(ry>=side.y&&ry+r.h<=side.y+side.h)){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.setLineDash([3,2]);ctx.strokeRect(r.x-2,ry-2,r.w+4,r.h+4);ctx.setLineDash([]);}}
+}
+function locate(x,y){
+ const isSide=x<side.w&&y<side.h;
+ for(let i=regions.length-1;i>=0;i--){const r=regions[i];if((r.area==='side')!==isSide)continue;const yy=y+(isSide?S.sideScroll:0);if(x>=r.x&&x<=r.x+r.w&&yy>=r.y&&yy<=r.y+r.h)return {r,i};}
+ return null;
+}
+function xy(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+const itemSizes={'ボタン':[110,32],'テキスト':[180,28],'入力欄':[190,32],'チェック':[150,32],'トグル':[150,32],'プログレス':[200,28],'ラジオ':[150,32],'選択リスト':[190,32],'タグ':[110,30]};
+canvas.addEventListener('pointerdown',e=>{
+ canvas.focus();const p=xy(e),hit=locate(p.x,p.y);if(!hit){if(S.code&&p.x>=stage.x&&p.y>=stage.y)dragging={type:'code-scroll',startX:p.x,startY:p.y,startScroll:S.codeScroll,startScrollX:S.codeScrollX};else if(p.x<side.w&&p.y<side.h)dragging={type:'scroll',startY:p.y,startScroll:S.sideScroll};else if(!S.code&&stage.area&&p.x>=stage.area.x&&p.x<=stage.area.x+stage.area.w&&p.y>=stage.area.y&&p.y<=stage.area.y+stage.area.h)dragging={type:'preview-scroll',startY:p.y,startScroll:S.previewScroll};if(dragging)canvas.setPointerCapture(e.pointerId);return;}
+ S.focus=hit.i;const r=hit.r;
+ if(r.role==='slider'){dragging={type:'slider',r};setSlider(r,p.x);canvas.setPointerCapture(e.pointerId);}
+ else if(r.role==='item'){S.selected=r.item.id;dragging={type:'item',r,startX:p.x,startY:p.y,grabX:p.x-r.drawX,grabY:p.y-r.drawY,moved:false};canvas.setPointerCapture(e.pointerId);redraw();}
+ else{dragging={type:'action',r,startX:p.x,startY:p.y,startScroll:S.sideScroll,moved:false};canvas.setPointerCapture(e.pointerId);redraw();}
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!dragging)return;const p=xy(e),d=dragging;
+ if(d.type==='slider')setSlider(d.r,p.x);
+ else if(d.type==='scroll'){S.sideScroll=Math.max(0,Math.min(scrollMax,d.startScroll+d.startY-p.y));redraw();}
+ else if(d.type==='action'){if(Math.abs(p.x-d.startX)+Math.abs(p.y-d.startY)>6)d.moved=true;if(d.moved&&d.r.area==='side'){S.sideScroll=Math.max(0,Math.min(scrollMax,d.startScroll+d.startY-p.y));redraw();}}
+ else if(d.type==='code-scroll'){scrollCode(d.startScrollX+d.startX-p.x,d.startScroll+d.startY-p.y);}
+ else if(d.type==='preview-scroll'){const a=stage.area;S.previewScroll=Math.max(0,Math.min(Math.max(0,a.virtualH-a.h),d.startScroll+d.startY-p.y));redraw();}
+ else if(d.type==='item'){
+  let dx=p.x-d.startX,dy=p.y-d.startY;if(Math.abs(dx)+Math.abs(dy)>3)d.moved=true;
+  if(d.moved){const a=stage.area||d.r.areaRect;const maxScroll=Math.max(0,a.virtualH-a.h);if(p.y<a.y+20)S.previewScroll=Math.max(0,S.previewScroll-12);else if(p.y>a.y+a.h-20)S.previewScroll=Math.min(maxScroll,S.previewScroll+12);d.r.item.x=Math.max(0,Math.min(a.w-d.r.itemWidth,p.x-a.x-d.grabX));d.r.item.y=Math.max(0,Math.min(a.virtualH-d.r.itemHeight,p.y-a.y+S.previewScroll-d.grabY));redraw();}
+ }
+});
+function activateItem(item){if(item.kind==='ラジオ'){S.items.filter(i=>i.kind==='ラジオ').forEach(i=>S.checks[i.id]=false);S.checks[item.id]=true;}else if(['チェック','トグル','タグ'].includes(item.kind))S.checks[item.id]=!S.checks[item.id];else if(item.kind==='選択リスト')item.value=((item.value||0)+1)%3;else if(item.kind==='入力欄'){S.inputId=item.id;beginInput('item',item.value||'');announce('文字を入力し Enter で終了してください。');}else if(item.kind==='ボタン')announce('ボタンを押しました。');}
+function finish(e){if(!dragging)return;const d=dragging;dragging=null;if(d.type==='item'&&!d.moved){const p=xy(e);if(Math.abs(p.x-d.startX)+Math.abs(p.y-d.startY)<=6)activateItem(d.r.item);}else if(d.type==='action'&&!d.moved){const p=xy(e),r=d.r,yy=p.y+(r.area==='side'?S.sideScroll:0);if(p.x>=r.x&&p.x<=r.x+r.w&&yy>=r.y&&yy<=r.y+r.h)r.action();}redraw();}
+canvas.addEventListener('pointerup',finish);canvas.addEventListener('pointercancel',()=>{dragging=null;redraw();});
+function scrollCode(x,y){
+ const lines=ThemeCore.generateCSS(S.h,S.s,S.l).split('\n');ctx.save();ctx.font='12px Consolas, monospace';
+ const widest=Math.max(...lines.map(line=>ctx.measureText(line).width));ctx.restore();
+ S.codeScrollX=Math.max(0,Math.min(Math.max(0,widest-stage.w+58),x));
+ S.codeScroll=Math.max(0,Math.min(Math.max(0,lines.length*18-stage.h+100),y));redraw();
+}
+canvas.addEventListener('wheel',e=>{
+ const p=xy(e);if(p.x<side.w&&p.y<side.h){S.sideScroll=Math.max(0,Math.min(scrollMax,S.sideScroll+e.deltaY));e.preventDefault();redraw();}
+ else if(S.code&&p.x>=stage.x&&p.y>=stage.y){scrollCode(S.codeScrollX+(e.shiftKey?e.deltaY:e.deltaX),S.codeScroll+(e.shiftKey?0:e.deltaY));e.preventDefault();}
+ else if(stage.area&&p.x>=stage.area.x&&p.x<=stage.area.x+stage.area.w&&p.y>=stage.area.y&&p.y<=stage.area.y+stage.area.h){S.previewScroll=Math.max(0,Math.min(Math.max(0,stage.area.virtualH-stage.area.h),S.previewScroll+e.deltaY));e.preventDefault();redraw();}
+},{passive:false});
+canvas.addEventListener('keydown',e=>{
+ if(S.editing){
+  if(e.key==='Escape'){S.editing=false;announce('カラー入力をキャンセルしました。');}
+  else if(e.key==='Enter'){if(/^#[0-9a-f]{6}$/i.test(S.hex)){const v=hexToHsl(S.hex);Object.assign(S,v);S.editing=false;announce('カラーを変更しました。');}else announce('# と 6 桁の 16 進数を入力してください。');}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='a'){S.hexReplace=true;}
+  else if(e.key==='Backspace'){S.hex=S.hexReplace?'':S.hex.slice(0,-1);S.hexReplace=false;}
+  else if(/^[0-9a-f#]$/i.test(e.key)){if(S.hexReplace){S.hex=e.key==='#'?'#':'#'+e.key;S.hexReplace=false;}else if(S.hex.length<7)S.hex+=e.key;}
+  e.preventDefault();redraw();return;
+ }
+ if(e.key==='Tab'){S.focus=-1;redraw();return;}
+ if(S.inputId!==undefined){const item=S.items.find(i=>i.id===S.inputId);if(!item||e.key==='Enter'||e.key==='Escape'){S.inputId=undefined;announce('入力を終了しました。');}else if(e.key==='Backspace')item.value=(item.value||'').slice(0,-1);else if(e.key.length===1&&!e.ctrlKey&&!e.metaKey)item.value=(item.value||'')+e.key;e.preventDefault();redraw();return;}
+ if(S.code&&['PageUp','PageDown','ArrowLeft','ArrowRight'].includes(e.key)){scrollCode(S.codeScrollX+(e.key==='ArrowLeft'?-80:e.key==='ArrowRight'?80:0),S.codeScroll+(e.key==='PageUp'?-200:e.key==='PageDown'?200:0));e.preventDefault();return;}
+ const r=regions[S.focus];
+ if((e.key==='Enter'||e.key===' ')&&r){if(r.role==='item')activateItem(r.item);else r.action();e.preventDefault();redraw();return;}
+ if(r&&r.role==='slider'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){const d=e.key==='ArrowLeft'||e.key==='ArrowDown'?-1:1;S[r.key]=Math.max(0,Math.min(r.max,S[r.key]+d));e.preventDefault();redraw();return;}
+ if(['Delete','Backspace'].includes(e.key)&&S.selected!==null){removeItem();e.preventDefault();return;}
+ if(S.selected!==null&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)){const item=S.items.find(i=>i.id===S.selected);if(item&&stage.area){const dims=itemSizes[item.kind],pos=stage.area.positions.find(p=>p.item===item)||item;item.x=Math.max(0,Math.min(Math.max(0,stage.area.w-dims[0]),pos.x+(e.key==='ArrowRight'?5:e.key==='ArrowLeft'?-5:0)));item.y=Math.max(0,Math.min(Math.max(0,stage.area.virtualH-dims[1]),pos.y+(e.key==='ArrowDown'?5:e.key==='ArrowUp'?-5:0)));if(stage.area){if(item.y<S.previewScroll)S.previewScroll=item.y;else if(item.y+32>S.previewScroll+stage.area.h)S.previewScroll=Math.min(Math.max(0,stage.area.virtualH-stage.area.h),item.y+32-stage.area.h);}}e.preventDefault();redraw();}
+});
+function hexToHsl(hex){const n=parseInt(hex.slice(1),16),r=(n>>16)/255,g=((n>>8)&255)/255,b=(n&255)/255;const max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;let h=0,s=0;if(d){s=d/(1-Math.abs(2*l-1));if(max===r)h=((g-b)/d)%6;else if(max===g)h=(b-r)/d+2;else h=(r-g)/d+4;h=(h*60+360)%360;}return {h,s:s*100,l:l*100};}
+
+inputBridge.addEventListener('input',()=>{if(S.editing){S.hex=inputBridge.value;}else if(S.inputId!==undefined){const item=S.items.find(i=>i.id===S.inputId);if(item)item.value=inputBridge.value;}redraw();});
+inputBridge.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;if(e.key==='Enter'&&!e.shiftKey){if(S.editing){if(!/^#[0-9a-f]{6}$/i.test(inputBridge.value)){announce('# と 6 桁の 16 進数を入力してください。');e.preventDefault();return;}Object.assign(S,hexToHsl(inputBridge.value));}e.preventDefault();(S.returnControl?.isConnected?S.returnControl:canvas).focus({preventScroll:true});S.returnControl=null;announce('入力を確定しました。');}else if(e.key==='Escape'){e.preventDefault();(S.returnControl?.isConnected?S.returnControl:canvas).focus({preventScroll:true});S.returnControl=null;announce('入力を終了しました。');}});
+inputBridge.addEventListener('blur',()=>{S.editing=false;S.inputId=undefined;redraw();});
+canvas.addEventListener('blur',()=>{if(document.activeElement!==inputBridge){S.focus=-1;redraw();}});
+window.addEventListener('resize',redraw);
+window.addEventListener('DOMContentLoaded',()=>{if(!window.ThemeCore){announce('共通テーマエンジンを読み込めませんでした。');return;}S.hex=ThemeCore.hslHex(S.h,S.s,S.l);resetItems();redraw();});
+</script>
+</body>
+</html>

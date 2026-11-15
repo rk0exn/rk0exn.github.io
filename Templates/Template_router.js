@@ -1,116 +1,99 @@
-const PAGES = [
-    { id: 'Template' },
-    { id: 'page2' },
-];
+const defaultPage = 'Template';
+const siteTitle = 'n0xa.f5.si - TemplateHost';
+// Only listed pages can be loaded, and only when navigation occurs.
+const routes = new Set(['Template', 'page2']);
+const main = document.getElementById('mainContent');
+const loader = document.getElementById('pageLoader');
+const navLinks = document.querySelectorAll('.nav-link[data-page]');
+const menu = document.getElementById('navLinks');
+const hamburger = document.getElementById('navHamburger');
+const pages = new Map();
+let navigation = 0;
+let loadingTimer;
 
-const DEFAULT_PAGE = 'Template';
-const SITE_TITLE   = 'n0xa.f5.si - TemplateHost';
-
-const mainContent = document.getElementById('mainContent');
-const pageLoader  = document.getElementById('pageLoader');
-const navLinks    = document.querySelectorAll('.nav-link');
-const hamburger   = document.getElementById('navHamburger');
-const navMenu     = document.getElementById('navLinks');
-
-const cache = new Map();
-
-function showLoader() {
-    mainContent.innerHTML = '';
-    pageLoader.classList.remove('hidden');
-    mainContent.appendChild(pageLoader);
+function closeMenu() {
+  menu.classList.remove('open');
+  hamburger.setAttribute('aria-expanded', 'false');
 }
 
-function hideLoader() {
-    pageLoader.classList.add('hidden');
+function loadPage(id) {
+  if (!pages.has(id)) {
+    const page = {};
+    page.promise = import(`./content_${id}.js`).then(({ default: content }) => {
+      page.content = content;
+      return page;
+    }).catch(error => {
+      pages.delete(id);
+      throw error;
+    });
+    pages.set(id, page);
+  }
+  return pages.get(id);
 }
 
-function setActiveNav(page) {
-    navLinks.forEach(a => a.classList.toggle('active', a.dataset.page === page));
+function showPage(page) {
+  if (!page.nodes) {
+    const template = document.createElement('template');
+    template.innerHTML = page.content.html;
+    page.nodes = Array.from(template.content.childNodes);
+  }
+  main.replaceChildren(...page.nodes);
+  main.removeAttribute('aria-busy');
+  document.title = page.content.title ? `${siteTitle} - ${page.content.title}` : siteTitle;
 }
 
-async function setHtmlWithScripts(element, html) {
-    element.innerHTML = html;
+async function navigate() {
+  const version = ++navigation;
+  const id = location.hash.slice(1).trim() || defaultPage;
+  clearTimeout(loadingTimer);
+  closeMenu();
 
-    const scripts = [...element.querySelectorAll('script')];
+  if (!routes.has(id)) {
+    location.replace(`#${defaultPage}`);
+    return;
+  }
 
-    for (const oldScript of scripts) {
-        const newScript = document.createElement('script');
+  navLinks.forEach(link => {
+    const active = link.dataset.page === id;
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  const page = loadPage(id);
+  if (page.content) {
+    showPage(page);
+    return;
+  }
 
-        for (const attr of oldScript.attributes)
-            newScript.setAttribute(attr.name, attr.value);
-
-        if (oldScript.src) {
-            await new Promise((resolve, reject) => {
-                newScript.onload = resolve;
-                newScript.onerror = reject;
-                oldScript.replaceWith(newScript);
-            });
-        } else {
-            newScript.textContent = oldScript.textContent;
-            oldScript.replaceWith(newScript);
-        }
-    }
+  main.setAttribute('aria-busy', 'true');
+  loadingTimer = setTimeout(() => {
+    if (version === navigation) main.replaceChildren(loader);
+  }, 150);
+  try {
+    await page.promise;
+    if (version === navigation) showPage(page);
+  } catch (error) {
+    if (version !== navigation) return;
+    console.error(`Failed to load page "${id}":`, error);
+    document.title = siteTitle;
+    main.removeAttribute('aria-busy');
+    main.innerHTML = '<div class="intro-container"><p>ページの読み込みに失敗しました。再読み込みしてください。</p></div>';
+  } finally {
+    if (version === navigation) clearTimeout(loadingTimer);
+  }
 }
-
-function getPageInfo(id) {
-    return PAGES.find(p => p.id === id);
-}
-
-async function loadPage(page) {
-    let pageInfo = getPageInfo(page);
-
-    if (!pageInfo) {
-        location.hash = `#${DEFAULT_PAGE}`;
-        pageInfo = getPageInfo(DEFAULT_PAGE);
-    }
-
-    showLoader();
-    setActiveNav(pageInfo.id);
-
-    if (pageInfo.jump) {
-        window.location.replace(pageInfo.jump);
-        return;
-    }
-
-    let mod;
-
-    if (cache.has(pageInfo.id)) {
-        mod = cache.get(pageInfo.id);
-    } else {
-        try {
-            mod = (await import(`./content_${pageInfo.id}.js`)).default;
-            cache.set(pageInfo.id, mod);
-        } catch (e) {
-            mod = {
-                title: '',
-                html: `<div class="intro-container"><p>ページの読み込みに失敗しました。</p></div>`
-            };
-        }
-    }
-
-    document.title = mod.title ? `${SITE_TITLE} - ${mod.title}` : SITE_TITLE;
-    hideLoader();
-
-    await setHtmlWithScripts(mainContent, mod.html);
-}
-
-function getPage() {
-    const hash = location.hash.replace('#', '').trim();
-    return hash || DEFAULT_PAGE;
-}
-
-window.addEventListener('hashchange', () => loadPage(getPage()));
 
 hamburger.addEventListener('click', () => {
-    const isOpen = navMenu.classList.toggle('open');
-    hamburger.setAttribute('aria-expanded', String(isOpen));
+  hamburger.setAttribute('aria-expanded', String(menu.classList.toggle('open')));
 });
-
-navLinks.forEach(a => {
-    a.addEventListener('click', () => {
-        navMenu.classList.remove('open');
-        hamburger.setAttribute('aria-expanded', 'false');
-    });
+menu.addEventListener('click', event => {
+  if (event.target.closest('a')) closeMenu();
 });
-
-loadPage(getPage());
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && hamburger.getAttribute('aria-expanded') === 'true') {
+    closeMenu();
+    hamburger.focus();
+  }
+});
+window.addEventListener('hashchange', navigate);
+navigate();
