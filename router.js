@@ -1,142 +1,117 @@
-const userLang = navigator.language || navigator.userLanguage || '';
-const isJapanese = userLang.toLowerCase().startsWith('ja');
-const DEFAULT_PAGE = isJapanese ? 'home' : 'home-en';
-const PAGES = [
-    { id: DEFAULT_PAGE },
-    { id: 'noiser' },
-    { id: 'BinEdit' },
-    { id: 'BinEdit-en' },
-    { id: 'template', jump: '/Templates/TemplateHost' },
-    { id: 'bsodMaker', jump: 'https://youtu.be/dQw4w9WgXcQ' },
-];
-const SITE_TITLE = "rk0exn's homepage";
-
-const mainContent = document.getElementById('mainContent');
-const pageLoader = document.getElementById('pageLoader');
-const navLinks = document.querySelectorAll('.nav-link');
+const isJapanese = (navigator.language || '').toLowerCase().startsWith('ja');
+const defaultPage = isJapanese ? 'home' : 'home-en';
+const siteTitle = "rk0exn's homepage";
+// The allowlist prevents arbitrary module paths; imports happen only on navigation.
+const routes = new Set(['home', 'home-en', 'noiser', 'BinEdit', 'BinEdit-en']);
+const redirects = {
+  template: './Templates/TemplateHost.html',
+  bsodMaker: 'https://youtu.be/dQw4w9WgXcQ',
+};
+const main = document.getElementById('mainContent');
+const loader = document.getElementById('pageLoader');
+const navLinks = document.querySelectorAll('.nav-link[data-page]');
+const menu = document.getElementById('navLinks');
 const hamburger = document.getElementById('navHamburger');
-const navMenu = document.getElementById('navLinks');
-
-const cache = new Map();
-let loadVersion = 0;
+const pages = new Map();
+let navigation = 0;
+let loadingTimer;
 
 if (!isJapanese) {
-    let home = document.getElementById('home');
-    document.getElementById('brandLink').href = home.href = `#${DEFAULT_PAGE}`;
-    home.textContent = 'Profile';
-    home.dataset.page = DEFAULT_PAGE;
+  const home = document.getElementById('home');
+  document.getElementById('brandLink').href = home.href = '#home-en';
+  home.textContent = 'Profile';
 }
 
-function showLoader() {
-    mainContent.innerHTML = '';
-    pageLoader.classList.remove('hidden');
-    mainContent.appendChild(pageLoader);
+function closeMenu() {
+  menu.classList.remove('open');
+  hamburger.setAttribute('aria-expanded', 'false');
 }
 
-function hideLoader() {
-    pageLoader.classList.add('hidden');
+function loadPage(id) {
+  if (!pages.has(id)) {
+    const page = {};
+    page.promise = import(`./content_${id}.js`).then(({ default: content }) => {
+      page.content = content;
+      return page;
+    }).catch(error => {
+      pages.delete(id);
+      throw error;
+    });
+    pages.set(id, page);
+  }
+  return pages.get(id);
 }
 
-function setActiveNav(page) {
-    navLinks.forEach(a => a.classList.toggle('active', a.dataset.page === page));
+function showPage(id, page) {
+  if (!page.nodes) {
+    const template = document.createElement('template');
+    template.innerHTML = page.content.html;
+    page.nodes = Array.from(template.content.childNodes);
+  }
+  main.replaceChildren(...page.nodes);
+  main.removeAttribute('aria-busy');
+  document.documentElement.lang = id.endsWith('-en') ? 'en' : 'ja';
+  document.title = page.content.title ? `${page.content.title} - ${siteTitle}` : siteTitle;
 }
 
-async function setHtmlWithScripts(element, html, version) {
-    element.innerHTML = html;
+async function navigate() {
+  const version = ++navigation;
+  const id = location.hash.slice(1).trim() || defaultPage;
+  clearTimeout(loadingTimer);
+  closeMenu();
 
-    let scripts = [...element.querySelectorAll('script')];
+  if (Object.prototype.hasOwnProperty.call(redirects, id)) {
+    location.replace(redirects[id]);
+    return;
+  }
+  if (!routes.has(id)) {
+    location.replace(`#${defaultPage}`);
+    return;
+  }
 
-    for (let oldScript of scripts) {
-        if (version !== loadVersion)
-            return;
+  navLinks.forEach(link => {
+    const active = link.dataset.page === id ||
+      (link.id === 'home' && (id === 'home' || id === 'home-en'));
+    link.classList.toggle('active', active);
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  const page = loadPage(id);
+  if (page.content) {
+    showPage(id, page);
+    return;
+  }
 
-        let newScript = document.createElement('script');
-
-        for (let attr of oldScript.attributes)
-            newScript.setAttribute(attr.name, attr.value);
-
-        if (oldScript.src) {
-            await new Promise((resolve, reject) => {
-                newScript.onload = resolve;
-                newScript.onerror = reject;
-                oldScript.replaceWith(newScript);
-            });
-
-            if (version !== loadVersion) return;
-        } else {
-            newScript.textContent = oldScript.textContent;
-            oldScript.replaceWith(newScript);
-        }
-    }
+  main.setAttribute('aria-busy', 'true');
+  // Avoid flashing a loader for fast requests.
+  loadingTimer = setTimeout(() => {
+    if (version === navigation) main.replaceChildren(loader);
+  }, 150);
+  try {
+    await page.promise;
+    if (version === navigation) showPage(id, page);
+  } catch (error) {
+    if (version !== navigation) return;
+    console.error(`Failed to load page "${id}":`, error);
+    document.title = siteTitle;
+    main.removeAttribute('aria-busy');
+    main.innerHTML = `<div class="intro-container"><p>${isJapanese ? 'ページの読み込みに失敗しました。再読み込みしてください。' : 'Failed to load the page. Please reload.'}</p></div>`;
+  } finally {
+    if (version === navigation) clearTimeout(loadingTimer);
+  }
 }
-
-function getPageInfo(id) {
-    return PAGES.find(p => p.id === id);
-}
-
-async function loadPage(page) {
-    let version = ++loadVersion;
-    let pageInfo = getPageInfo(page);
-
-    if (!pageInfo) {
-        location.replace(`#${DEFAULT_PAGE}`);
-        return;
-    }
-
-    showLoader();
-    setActiveNav(pageInfo.id);
-
-    if (pageInfo.jump) {
-        window.location.replace(pageInfo.jump);
-        return;
-    }
-
-    let mod;
-
-    if (cache.has(pageInfo.id)) {
-        mod = cache.get(pageInfo.id);
-    } else {
-        try {
-            mod = (await import(`./content_${pageInfo.id}.js`)).default;
-            if (version !== loadVersion) return;
-            cache.set(pageInfo.id, mod);
-        } catch (e) {
-            if (version !== loadVersion) return;
-            console.error(`Failed to load page "${pageInfo.id}":`, e);
-            mod = {
-                html: `<div class="intro-container"><p>${isJapanese ? 'ページの読み込みに失敗しました。' : 'Failed to load page :('}</p></div>`
-            };
-        }
-    }
-
-    if (version !== loadVersion) return;
-    document.title = mod.title ? `${mod.title} - ${SITE_TITLE}` : SITE_TITLE;
-    hideLoader();
-    try {
-        await setHtmlWithScripts(mainContent, mod.html, version);
-    } catch (e) {
-        if (version === loadVersion)
-            console.error('Failed to execute page scripts:', e);
-    }
-}
-
-function getPage() {
-    let hash = location.hash.replace(/^#/, '').trim();
-    return hash || DEFAULT_PAGE;
-}
-
-window.addEventListener('hashchange', () => loadPage(getPage()));
 
 hamburger.addEventListener('click', () => {
-    let isOpen = navMenu.classList.toggle('open');
-    hamburger.setAttribute('aria-expanded', String(isOpen));
+  hamburger.setAttribute('aria-expanded', String(menu.classList.toggle('open')));
 });
-
-navLinks.forEach(a => {
-    a.addEventListener('click', () => {
-        navMenu.classList.remove('open');
-        hamburger.setAttribute('aria-expanded', 'false');
-    });
+menu.addEventListener('click', event => {
+  if (event.target.closest('a')) closeMenu();
 });
-
-loadPage(getPage());
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && hamburger.getAttribute('aria-expanded') === 'true') {
+    closeMenu();
+    hamburger.focus();
+  }
+});
+window.addEventListener('hashchange', navigate);
+navigate();

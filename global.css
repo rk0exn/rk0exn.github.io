@@ -1,6 +1,7 @@
 @charset "UTF-8";
 
-html, body {
+html,
+body {
     width: 100%;
     overflow-x: hidden;
     overflow-y: auto;
@@ -11,157 +12,52 @@ html, body {
 :root {
     color-scheme: light dark;
 
-    --accent:        #0067c0;
-    --accent-light:  #60b0f4;
-    --accent-subtle: rgba(0, 103, 192, 0.12);
+    --accent: #00549e;
+    --accent-light: #003e75;
+    --accent-subtle: rgba(0, 84, 158, 0.10);
 
-    --bg-mica:       #f3f3f3;
-    --bg-layer:      rgba(255, 255, 255, 0.72);
-    --bg-layer2:     rgba(255, 255, 255, 0.55);
-    --stroke:        rgba(0, 0, 0, 0.08);
+    --bg-mica: #f3f3f3;
+    --bg-layer: rgba(255, 255, 255, 0.72);
+    --bg-layer2: rgba(255, 255, 255, 0.55);
+    --stroke: rgba(0, 0, 0, 0.08);
     --stroke-strong: rgba(0, 0, 0, 0.16);
-    --text:          #1a1a1a;
-    --text-sec:      #5a5a5a;
-    --fill-hover:    rgba(0, 0, 0, 0.04);
-    --fill-press:    rgba(0, 0, 0, 0.06);
+    --text: #1a1a1a;
+    --text-sec: #4d4d4d;
+    --fill-hover: rgba(0, 0, 0, 0.04);
+    --fill-press: rgba(0, 0, 0, 0.06);
 
-    --footer-bg:     rgba(240, 240, 240, 0.88);
-    --footer-text:   #333;
+    --footer-bg: rgba(240, 240, 240, 0.88);
+    --footer-text: #333;
 
-    --shadow-card:   0 2px 4px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
-    --radius:        8px;
-    --radius-sm:     4px;
+    --shadow-card: 0 2px 4px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .06);
+    --radius: 8px;
+    --radius-sm: 4px;
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --accent:        #60b0f4;
-        --accent-light:  #9cd0ff;
-        --accent-subtle: rgba(96, 176, 244, 0.14);
+        --accent: #8dccff;
+        --accent-light: #b5ddff;
+        --accent-subtle: rgba(141, 204, 255, 0.12);
 
-        --bg-mica:       #202020;
-        --bg-layer:      rgba(44, 44, 44, 0.78);
-        --bg-layer2:     rgba(56, 56, 56, 0.60);
-        --stroke:        rgba(255, 255, 255, 0.08);
+        --bg-mica: #202020;
+        --bg-layer: rgba(44, 44, 44, 0.78);
+        --bg-layer2: rgba(56, 56, 56, 0.60);
+        --stroke: rgba(255, 255, 255, 0.08);
         --stroke-strong: rgba(255, 255, 255, 0.14);
-        --text:          #f0f0f0;
-        --text-sec:      #9a9a9a;
-        --fill-hover:    rgba(255, 255, 255, 0.06);
-        --fill-press:    rgba(255, 255, 255, 0.04);
+        --text: #f0f0f0;
+        --text-sec: #bcbcbc;
+        --fill-hover: rgba(255, 255, 255, 0.06);
+        --fill-press: rgba(255, 255, 255, 0.04);
 
-        --footer-bg:     rgba(28, 28, 28, 0.92);
-        --footer-text:   #9a9a9a;
+        --footer-bg: rgba(28, 28, 28, 0.92);
+        --footer-text: #bcbcbc;
 
-        --shadow-card:   0 2px 4px rgba(0,0,0,.24), 0 8px 24px rgba(0,0,0,.32);
-    }
-}
-
-/* ───── ハイコントラスト ライト ───── */
-@media (prefers-contrast: more) {
-    :root {
-        --accent:        #0050a0;
-        --accent-light:  #0050a0;
-        --accent-subtle: transparent;
-
-        --bg-mica:       #ffffff;
-        --bg-layer:      #ffffff;
-        --bg-layer2:     #f0f0f0;
-        --stroke:        #000000;
-        --stroke-strong: #000000;
-        --text:          #000000;
-        --text-sec:      #000000;
-        --fill-hover:    #e0e0e0;
-        --fill-press:    #c8c8c8;
-
-        --footer-bg:     #ffffff;
-        --footer-text:   #000000;
-
-        --shadow-card:   none;
-    }
-
-    body {
-        background-image: none;
-    }
-
-    .intro-container,
-    .navbar,
-    .footer {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-    }
-
-    .intro-container {
-        border-width: 2px;
-        border-color: #000000;
-    }
-
-    .intro-container::before {
-        opacity: 1;
-    }
-
-    .nav-link.active::before {
-        height: 3px;
-    }
-
-    a:hover {
-        text-decoration: underline;
-    }
-}
-
-/* ───── ハイコントラスト ダーク ───── */
-@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
-    :root {
-        --accent:        #6cb8ff;
-        --accent-light:  #6cb8ff;
-        --accent-subtle: transparent;
-
-        --bg-mica:       #000000;
-        --bg-layer:      #000000;
-        --bg-layer2:     #1a1a1a;
-        --stroke:        #ffffff;
-        --stroke-strong: #ffffff;
-        --text:          #ffffff;
-        --text-sec:      #ffffff;
-        --fill-hover:    #2a2a2a;
-        --fill-press:    #3a3a3a;
-
-        --footer-bg:     #000000;
-        --footer-text:   #ffffff;
-
-        --shadow-card:   none;
-    }
-
-    body {
-        background-image: none;
-    }
-
-    .intro-container,
-    .navbar,
-    .footer {
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-    }
-
-    .intro-container {
-        border-width: 2px;
-        border-color: #ffffff;
-    }
-
-    .intro-container::before {
-        opacity: 1;
-    }
-
-    .nav-link.active::before {
-        height: 3px;
-    }
-
-    a:hover {
-        text-decoration: underline;
+        --shadow-card: 0 2px 4px rgba(0, 0, 0, .24), 0 8px 24px rgba(0, 0, 0, .32);
     }
 }
 
 body {
-    user-select: none;
     background-color: var(--bg-mica);
     background-image:
         radial-gradient(ellipse 80% 60% at 70% 20%, var(--accent-subtle) 0%, transparent 60%),
@@ -177,7 +73,6 @@ body {
     transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* ───── メインカード ───── */
 .intro-container {
     background: var(--bg-layer);
     backdrop-filter: blur(32px) saturate(1.8);
@@ -191,9 +86,10 @@ body {
     padding: 28px 32px;
     box-sizing: border-box;
     transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    position: relative;
+    overflow: hidden;
 }
 
-/* ───── 見出し ───── */
 h1 {
     color: var(--text);
     font-size: 20px;
@@ -211,19 +107,12 @@ h2 {
     transition: color 0.25s ease;
 }
 
-/* ───── テキスト ───── */
 p {
     color: var(--text-sec);
     margin: 8px 0;
     font-size: 13.5px;
 }
 
-p strong {
-    color: var(--text);
-    font-weight: 500;
-}
-
-/* ───── リスト ───── */
 ul {
     padding-left: 1.4em;
     margin: 8px 0 12px;
@@ -236,12 +125,12 @@ ul li {
     line-height: 1.6;
 }
 
+p strong,
 ul strong {
     color: var(--text);
     font-weight: 500;
 }
 
-/* ───── アクセントライン (カード左境界) ───── */
 .intro-container::before {
     content: '';
     display: block;
@@ -256,12 +145,6 @@ ul strong {
     pointer-events: none;
 }
 
-.intro-container {
-    position: relative;
-    overflow: hidden;
-}
-
-/* ───── リンク (Fluent HyperlinkButton風) ───── */
 a {
     display: inline-flex;
     align-items: center;
@@ -298,7 +181,15 @@ a:active {
     background: var(--fill-press);
 }
 
+a:focus-visible,
+button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
 a.no-arrow {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
     font-size: 13.5px;
     gap: 0;
     padding: 0;
@@ -309,14 +200,12 @@ a.no-arrow::after {
     content: none !important;
 }
 
-/* ───── アイコン ───── */
 .icon {
     font-size: 2em;
     margin-bottom: 8px;
     display: block;
 }
 
-/* ───── プロフィールリンク (index.css相当) ───── */
 .profile-links-container {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -378,9 +267,8 @@ img[src="./null.png"] {
     border: 1px solid var(--stroke);
 }
 
-/* ───── フォールバック (JS無効・レガシーブラウザ) ───── */
 .fallback-overlay {
-    display: none;
+    display: flex;
     position: fixed;
     inset: 0;
     z-index: 9999;
@@ -391,11 +279,6 @@ img[src="./null.png"] {
     box-sizing: border-box;
 }
 
-.fallback-container {
-    animation: none;
-}
-
-/* ───── フッター ───── */
 .footer {
     position: fixed;
     left: 0;
@@ -415,7 +298,6 @@ img[src="./null.png"] {
     transition: background 0.25s ease, color 0.25s ease;
 }
 
-/* ───── Navbar ───── */
 .navbar {
     position: fixed;
     top: 0;
@@ -448,7 +330,9 @@ img[src="./null.png"] {
     flex-shrink: 0;
 }
 
-.nav-brand-link::after { content: none; }
+.nav-brand-link::after {
+    content: none;
+}
 
 .nav-brand-link:hover {
     background: var(--fill-hover);
@@ -467,7 +351,9 @@ img[src="./null.png"] {
     scrollbar-width: none;
 }
 
-.nav-links::-webkit-scrollbar { display: none; }
+.nav-links::-webkit-scrollbar {
+    display: none;
+}
 
 .nav-link {
     display: inline-flex;
@@ -483,7 +369,9 @@ img[src="./null.png"] {
     position: relative;
 }
 
-.nav-link::after { content: none; }
+.nav-link::after {
+    content: none;
+}
 
 .nav-link:hover {
     background: var(--fill-hover);
@@ -511,7 +399,6 @@ img[src="./null.png"] {
     background: var(--accent);
 }
 
-/* ───── ハンバーガー ───── */
 .nav-hamburger {
     display: none;
     flex-direction: column;
@@ -529,7 +416,9 @@ img[src="./null.png"] {
     transition: background 0.15s ease;
 }
 
-.nav-hamburger:hover { background: var(--fill-hover); }
+.nav-hamburger:hover {
+    background: var(--fill-hover);
+}
 
 .nav-hamburger span {
     display: block;
@@ -543,14 +432,15 @@ img[src="./null.png"] {
 .nav-hamburger[aria-expanded="true"] span:nth-child(1) {
     transform: translateY(6.5px) rotate(45deg);
 }
+
 .nav-hamburger[aria-expanded="true"] span:nth-child(2) {
     opacity: 0;
 }
+
 .nav-hamburger[aria-expanded="true"] span:nth-child(3) {
     transform: translateY(-6.5px) rotate(-45deg);
 }
 
-/* ───── メインコンテンツ領域 ───── */
 .main-content {
     padding: 72px 20px 100px;
     min-height: 100vh;
@@ -558,15 +448,21 @@ img[src="./null.png"] {
 }
 
 @keyframes pageFadeIn {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .intro-container {
     animation: pageFadeIn 0.22s ease forwards;
 }
 
-/* ───── ローダー ───── */
 .page-loader {
     display: flex;
     justify-content: center;
@@ -574,10 +470,10 @@ img[src="./null.png"] {
     padding: 80px 0;
 }
 
-.page-loader.hidden { display: none; }
-
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .loader-ring {
@@ -589,9 +485,10 @@ img[src="./null.png"] {
     animation: spin 0.7s linear infinite;
 }
 
-/* ───── レスポンシブ ───── */
 @media (max-width: 600px) {
-    .nav-hamburger { display: flex; }
+    .nav-hamburger {
+        display: flex;
+    }
 
     .nav-links {
         display: none;
@@ -609,26 +506,129 @@ img[src="./null.png"] {
         padding: 6px 8px 10px;
         margin: 0;
         overflow-x: visible;
+        box-sizing: border-box;
     }
 
-    .nav-links.open { display: flex; }
+    .nav-links.open {
+        display: flex;
+    }
 
     .nav-link {
         padding: 10px 14px;
         border-radius: var(--radius-sm);
     }
 
-    .nav-link.active::before { display: none; }
+    .nav-link.active::before {
+        display: none;
+    }
 
     .intro-container {
         padding: 20px 18px;
         width: calc(100% - 24px);
     }
 
-    h1 { font-size: 17px; }
-    h2 { font-size: 14px; }
+    h1 {
+        font-size: 17px;
+    }
+
+    h2 {
+        font-size: 14px;
+    }
 
     .profile-links-container {
         grid-template-columns: 1fr;
+    }
+}
+
+.fallback-overlay[hidden] {
+    display: none;
+}
+
+.fallback-container {
+    animation: none;
+}
+
+@media (prefers-contrast: more) {
+    :root {
+        --accent: #0050a0;
+        --accent-light: #0050a0;
+        --accent-subtle: transparent;
+
+        --bg-mica: #ffffff;
+        --bg-layer: #ffffff;
+        --bg-layer2: #f0f0f0;
+        --stroke: #000000;
+        --stroke-strong: #000000;
+        --text: #000000;
+        --text-sec: #000000;
+        --fill-hover: #e0e0e0;
+        --fill-press: #c8c8c8;
+
+        --footer-bg: #ffffff;
+        --footer-text: #000000;
+
+        --shadow-card: none;
+    }
+
+    body {
+        background-image: none;
+    }
+
+    .intro-container,
+    .navbar,
+    .nav-links,
+    .footer {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+
+    .intro-container {
+        border: 2px solid var(--stroke);
+    }
+
+    .intro-container::before {
+        opacity: 1;
+    }
+
+    .nav-link.active::before {
+        height: 3px;
+    }
+
+    a:hover {
+        text-decoration: underline;
+    }
+}
+
+@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
+    :root {
+        --accent: #6cb8ff;
+        --accent-light: #6cb8ff;
+        --accent-subtle: transparent;
+
+        --bg-mica: #000000;
+        --bg-layer: #000000;
+        --bg-layer2: #1a1a1a;
+        --stroke: #ffffff;
+        --stroke-strong: #ffffff;
+        --text: #ffffff;
+        --text-sec: #ffffff;
+        --fill-hover: #2a2a2a;
+        --fill-press: #3a3a3a;
+
+        --footer-bg: #000000;
+        --footer-text: #ffffff;
+
+        --shadow-card: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }

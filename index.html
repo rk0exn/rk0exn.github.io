@@ -21,7 +21,8 @@
             <a href="#home" class="nav-brand-link" id="brandLink">rk0exn</a>
         </div>
 
-        <button class="nav-hamburger" id="navHamburger" aria-label="メニューを開く" aria-expanded="false">
+        <button class="nav-hamburger" id="navHamburger" type="button" aria-label="メニュー" aria-controls="navLinks"
+            aria-expanded="false">
             <span></span><span></span><span></span>
         </button>
 
@@ -30,13 +31,13 @@
             <li><a href="#noiser" class="nav-link" data-page="noiser">noiser</a></li>
             <li><a href="#BinEdit" class="nav-link" data-page="BinEdit">BinEdit (JP)</a></li>
             <li><a href="#BinEdit-en" class="nav-link" data-page="BinEdit-en">BinEdit (EN)</a></li>
-            <li><a href="#template" class="nav-link" data-page="template">Template</a></li>
-            <li><a href="#bsodMaker" class="nav-link" data-page="bsodMaker">bsodMaker</a></li>
+            <li><a href="./Templates/TemplateHost.html" class="nav-link">Template</a></li>
+            <li><a href="./bsodMaker.html" class="nav-link">bsodMaker</a></li>
         </ul>
     </nav>
 
     <main class="main-content" id="mainContent" aria-live="polite">
-        <div class="page-loader" id="pageLoader">
+        <div class="page-loader" id="pageLoader" role="status" aria-label="読み込み中 / Loading">
             <div class="loader-ring"></div>
         </div>
     </main>
@@ -45,76 +46,23 @@
         Copyright (c) 2025 - 2026 rk0exn All rights reserved.
     </footer>
 
-    <!-- レガシーブラウザ検出: type="module"非対応環境でのみ実行される -->
-    <script nomodule>
-        document.documentElement.setAttribute('data-env', 'legacy');
-    </script>
-
-    <div class="fallback-overlay" id="fallbackOverlay" hidden>
-        <div class="intro-container fallback-container">
-            <h1 id="fallbackTitle">⚠️ このブラウザには対応していません / This browser is not supported.</h1>
-            <p id="fallbackDesc"></p>
-            <p id="fallbackDesc2"></p>
-            <ul id="fallbackList"></ul>
-        </div>
-    </div>
-
     <noscript>
-        <style>
-            .fallback-overlay {
-                display: flex !important;
-            }
-        </style>
-        <div class="fallback-overlay" style="display:flex">
+        <div class="fallback-overlay">
             <div class="intro-container fallback-container">
                 <h1>⚠️ JavaScriptが無効です / JavaScript is disabled.</h1>
                 <p>このサイトの表示にはJavaScriptが必要です。 / This site requires JavaScript.</p>
-                <p>ブラウザの設定からJavaScriptを有効にしてください。 / Turn on JavaScript from your browser settings.</p>
             </div>
         </div>
     </noscript>
-
     <script type="module" src="./router.js"></script>
-
+    <div class="fallback-overlay" id="legacyFallback" hidden>
+        <div class="intro-container fallback-container">
+            <h1>⚠️ このブラウザには対応していません / This browser is not supported.</h1>
+            <p>最新版の Edge、Chrome、Firefox、Safari をご利用ください。 / Please use a current browser.</p>
+        </div>
+    </div>
     <script nomodule>
-        document.getElementById('fallbackOverlay').hidden = false;
-    </script>
-
-    <script>
-        (function () {
-            var overlay = document.getElementById('fallbackOverlay');
-            var title = document.getElementById('fallbackTitle');
-            var desc = document.getElementById('fallbackDesc');
-            var desc2 = document.getElementById('fallbackDesc2');
-            var list = document.getElementById('fallbackList');
-            var browsers = [
-                'Microsoft Edge（最新版 / Latest）',
-                'Google Chrome（最新版 / Latest）',
-                'Mozilla Firefox（最新版 / Latest）',
-                'Apple Safari（最新版 / Latest）'
-            ];
-
-            function showFallback(titleText, d1, d2, items) {
-                title.textContent = titleText;
-                desc.textContent = d1;
-                desc2.textContent = d2;
-                var html = '';
-                for (var i = 0; i < items.length; i++) {
-                    html += '<li>' + items[i] + '</li>';
-                }
-                list.innerHTML = html;
-                overlay.hidden = false;
-            }
-
-            if (document.documentElement.getAttribute('data-env') === 'legacy') {
-                showFallback(
-                    '⚠️ このブラウザには対応していません / Not supported browser',
-                    'このサイトはInternet Explorerおよびレガシーブラウザに対応していません。 / This site is not supporting Internet Explorer and regacy browser.',
-                    '以下のいずれかのブラウザをご利用ください。 / Use these browsers:',
-                    browsers
-                );
-            }
-        })();
+        document.getElementById('legacyFallback').hidden = false;
     </script>
 </body>
 
