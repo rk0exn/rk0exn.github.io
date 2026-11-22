@@ -15,7 +15,7 @@ export default {
     <h2>相互リンクなど一覧 (ほぼ追加順)</h2>
     <div class="profile-links-container">
         <a href="https://amanetoki.com" target="_blank" class="profile-link">
-            <img loading="lazy" decoding="async" width="28" height="28" src="https://cdn.amanetoki.com/avatar/me.png?size=28"><span>雨音とき</span>
+            <img loading="lazy" decoding="async" width="28" height="28" src="https://cdn.amanetoki.com/avatar/me.png?size=28"><span>雨音とき (私の彼女)</span>
         </a>
         <a href="https://nanasi-rasi.net" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://nanasi-rasi.net/favicon.ico"><span>ななしぃ</span>
@@ -36,7 +36,7 @@ export default {
             <img loading="lazy" decoding="async" width="28" height="28" src="https://www.google.com/s2/favicons?domain=wsn0672.jp&sz=256"><span>wsn0672</span>
         </a>
         <a href="https://profile.tatsut.jp" target="_blank" class="profile-link">
-            <img loading="lazy" decoding="async" width="28" height="28" src="./null.png"><span>tatsut</span>
+            <img loading="lazy" decoding="async" width="28" height="28" src="https://profile.tatsut.jp/tatsu.png"><span>tatsu</span>
         </a>
         <a href="https://kirea.jp" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="./null.png"><span>Kirea</span>
@@ -45,7 +45,7 @@ export default {
             <img loading="lazy" decoding="async" width="28" height="28" src="https://256server.com/favicon.ico"><span>256/にごろ㌠㌨🈂‼</span>
         </a>
         <a href="https://liru.me" target="_blank" class="profile-link">
-            <img loading="lazy" decoding="async" width="28" height="28" src="./null.png"><span>liru</span>
+            <img loading="lazy" decoding="async" width="28" height="28" src="https://liru.me/favicon.png"><span>liru</span>
         </a>
         <a href="https://soichi-portfolio.soichi1208.workers.dev" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="./null.png"><span>Soichi</span>
