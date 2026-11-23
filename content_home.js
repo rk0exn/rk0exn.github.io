@@ -57,7 +57,7 @@ export default {
             <img loading="lazy" decoding="async" width="28" height="28" src="https://keitagame.github.io/GAI.png"><span>かわせけいた</span>
         </a>
         <a href="https://0x5.f5.si" target="_blank" class="profile-link">
-            <img loading="lazy" decoding="async" width="28" height="28" src="./null.png"><span>0x5</span>
+            <img loading="lazy" decoding="async" width="28" height="28" src="https://0x5.f5.si/favicon.ico"><span>0x5</span>
         </a>
     </div>
     <p>相互リンクなどは随時追加予定です...<br><strong>※アイコンが未設定の場合は表示されません。</strong></p>
