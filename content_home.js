@@ -56,12 +56,15 @@ export default {
         <a href="https://keitagame.github.io" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://keitagame.github.io/GAI.png"><span>かわせけいた</span>
         </a>
+        <a href="https://donneko.net" target="_blank" class="profile-link">
+            <img loading="lazy" decoding="async" width="28" height="28" src="https://donneko.net/icon.png"><span>丼猫</span></img>
+        </a>
         <a href="https://0x5.f5.si" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://0x5.f5.si/favicon.ico"><span>0x5</span>
         </a>
     </div>
     <p>相互リンクなどは随時追加予定です...<br><strong>※アイコンが未設定の場合は表示されません。</strong></p>
-    <a href="mailto:webmaster@rk0exn.jp?subject=%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B">メールで問い合わせる</a>
+    <a href="mailto:webmaster@rk0exn.jp?subject=%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B">メールで問い合わせる (ほぼ見てない)</a>
 </div>
 `,
 };
