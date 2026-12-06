@@ -12,6 +12,9 @@ const loader = document.getElementById('pageLoader');
 const navLinks = document.querySelectorAll('.nav-link[data-page]');
 const menu = document.getElementById('navLinks');
 const hamburger = document.getElementById('navHamburger');
+const widgetSlot = document.getElementById('widgetSlot');
+const widgetScript = document.getElementById('widgetScript');
+const widgetNote = document.getElementById('widgetNote');
 const pages = new Map();
 let navigation = 0;
 let loadingTimer;
@@ -69,6 +72,8 @@ async function navigate() {
     return;
   }
 
+  widgetSlot.hidden = id === 'home-en';
+
   navLinks.forEach(link => {
     const active = link.dataset.page === id ||
       (link.id === 'home' && (id === 'home' || id === 'home-en'));
@@ -101,6 +106,30 @@ async function navigate() {
   }
 }
 
+function widgetStatus() {
+  const state = widgetScript.dataset.adringState;
+  if (!state) return 'blocked';
+  if (state === 'empty' || state === 'excluded') return 'none';
+  if (state === 'error') return 'blocked';
+  const host = widgetScript.nextElementSibling;
+  if (!host?.dataset.adringWidget || host.dataset.adringState === 'loading') return 'pending';
+  return getComputedStyle(host).display === 'none' ? 'blocked' : 'ok';
+}
+
+function watchWidget() {
+  widgetNote.textContent = isJapanese
+    ? '広告ブロック機能が有効になっている場合は、このサイトでの解除にご協力いただけると助かります。'
+    : 'If you are using an ad blocker, please consider disabling it for this site.';
+  const started = Date.now();
+  const timer = setInterval(() => {
+    let status = widgetStatus();
+    if (status === 'pending' && Date.now() - started > 10000) status = 'blocked';
+    if (status === 'pending') return;
+    clearInterval(timer);
+    widgetNote.hidden = status !== 'blocked';
+  }, 500);
+}
+
 hamburger.addEventListener('click', () => {
   hamburger.setAttribute('aria-expanded', String(menu.classList.toggle('open')));
 });
@@ -114,4 +143,6 @@ document.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('hashchange', navigate);
+if (document.readyState === 'complete') watchWidget();
+else window.addEventListener('load', watchWidget);
 navigate();

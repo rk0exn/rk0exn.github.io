@@ -454,6 +454,26 @@ img[src="./null.png"] {
     box-sizing: border-box;
 }
 
+.widget-slot [data-adring-widget] {
+    margin: 0 auto;
+}
+
+.widget-slot:has([data-adring-state="empty"], [data-adring-state="excluded"]) {
+    display: none;
+}
+
+.widget-note {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 10px 14px;
+    background: var(--bg-layer2);
+    border: 1px solid var(--stroke);
+    border-radius: var(--radius);
+    font-size: 12.5px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
 @keyframes pageFadeIn {
     from {
         opacity: 0;
