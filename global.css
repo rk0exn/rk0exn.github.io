@@ -447,6 +447,13 @@ img[src="./null.png"] {
     box-sizing: border-box;
 }
 
+.widget-slot {
+    max-width: 760px;
+    width: calc(100% - 40px);
+    margin: -72px auto 96px;
+    box-sizing: border-box;
+}
+
 @keyframes pageFadeIn {
     from {
         opacity: 0;
