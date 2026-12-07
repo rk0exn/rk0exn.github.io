@@ -512,7 +512,7 @@ img[src="./null.png"] {
     animation: spin 0.7s linear infinite;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 900px) {
     .nav-hamburger {
         display: flex;
     }
@@ -548,7 +548,9 @@ img[src="./null.png"] {
     .nav-link.active::before {
         display: none;
     }
+}
 
+@media (max-width: 600px) {
     .intro-container {
         padding: 20px 18px;
         width: calc(100% - 24px);

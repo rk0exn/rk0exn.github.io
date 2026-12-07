@@ -23,6 +23,7 @@ if (!isJapanese) {
   const home = document.getElementById('home');
   document.getElementById('brandLink').href = home.href = '#home-en';
   home.textContent = 'Profile';
+  document.getElementById('discordItem').hidden = true;
 }
 
 function closeMenu() {
@@ -88,7 +89,6 @@ async function navigate() {
   }
 
   main.setAttribute('aria-busy', 'true');
-  // Avoid flashing a loader for fast requests.
   loadingTimer = setTimeout(() => {
     if (version === navigation) main.replaceChildren(loader);
   }, 150);
