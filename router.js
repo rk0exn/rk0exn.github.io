@@ -18,6 +18,7 @@ const widgetNote = document.getElementById('widgetNote');
 const pages = new Map();
 let navigation = 0;
 let loadingTimer;
+let currentPage = null;
 
 if (!isJapanese) {
   const home = document.getElementById('home');
@@ -47,6 +48,10 @@ function loadPage(id) {
 }
 
 function showPage(id, page) {
+  if (currentPage && currentPage !== page) {
+    currentPage.content.uninit?.();
+  }
+
   if (!page.nodes) {
     const template = document.createElement('template');
     template.innerHTML = page.content.html;
@@ -56,6 +61,9 @@ function showPage(id, page) {
   main.removeAttribute('aria-busy');
   document.documentElement.lang = id.endsWith('-en') ? 'en' : 'ja';
   document.title = page.content.title ? `${page.content.title} - ${siteTitle}` : siteTitle;
+
+  page.content.init?.();
+  currentPage = page;
 }
 
 async function navigate() {

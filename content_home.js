@@ -1,3 +1,5 @@
+let loadedScript = null;
+
 export default {
     html: /* html */`
 <div class="intro-container">
@@ -59,6 +61,9 @@ export default {
         <a href="https://donneko.net" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://donneko.net/icon.png"><span>丼猫</span></img>
         </a>
+        <a href="https://www.imoutoid.net" target="_blank" class="profile-link">
+            <img loading="lazy" decoding="async" width="28" height="28" id="imgflg_imoutid"><span>imoutid</span></img>
+        </a>
         <a href="https://0x5.f5.si" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://0x5.f5.si/favicon.ico"><span>0x5</span>
         </a>
@@ -67,4 +72,22 @@ export default {
     <a href="mailto:webmaster@rk0exn.jp?subject=%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B">メールで問い合わせる (ほぼ見てない)<br>お返事に1週間以上かかる可能性があります。</a>
 </div>
 `,
+    init() {
+        if (loadedScript) return;
+
+        const script = document.createElement('script');
+        script.src = './imgflg.js';
+        script.async = true;
+        script.onerror = () => {
+            loadedScript = null;
+        };
+        document.body.appendChild(script);
+        loadedScript = script;
+    },
+    uninit() {
+        if (loadedScript) {
+            loadedScript.remove();
+            loadedScript = null;
+        }
+    }
 };
