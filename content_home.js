@@ -67,6 +67,9 @@ export default {
         <a href="https://0x5.f5.si" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://0x5.f5.si/favicon.ico"><span>0x5</span>
         </a>
+        <a href="https://aquabat1.sakura.ne.jp" target="_blank" class="profile-link">
+            <img loading="lazy" decoding"async" width="28" height="28" src="https://aquabat1.sakura.ne.jp/favicon.ico"><span>Sub Project</span>
+        </a>
     </div>
     <p>相互リンクなどは随時追加予定です...<br><strong>※アイコンが未設定の場合は表示されません。</strong></p>
     <a href="mailto:webmaster@rk0exn.jp?subject=%E5%95%8F%E3%81%84%E5%90%88%E3%82%8F%E3%81%9B">メールで問い合わせる (ほぼ見てない)<br>お返事に1週間以上かかる可能性があります。</a>
