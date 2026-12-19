@@ -16,9 +16,6 @@ export default {
     <a href="https://x.com/ik_llmyself" target="_blank">X (旧Twitter)</a>
     <h2>相互リンクなど一覧 (ほぼ追加順)</h2>
     <div class="profile-links-container">
-        <a href="https://amanetoki.com" target="_blank" class="profile-link">
-            <img loading="lazy" decoding="async" width="28" height="28" src="https://cdn.amanetoki.com/avatar/me.png?size=28"><span>雨音とき (私の彼女)</span>
-        </a>
         <a href="https://nanasi-rasi.net" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://nanasi-rasi.net/favicon.ico"><span>ななしぃ</span>
         </a>
