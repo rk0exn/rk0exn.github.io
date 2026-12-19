@@ -59,7 +59,7 @@ export default {
             <img loading="lazy" decoding="async" width="28" height="28" src="https://donneko.net/icon.png"><span>丼猫</span></img>
         </a>
         <a href="https://www.imoutoid.net" target="_blank" class="profile-link">
-            <img loading="lazy" decoding="async" width="28" height="28" id="imgflg_imoutid"><span>imoutid</span></img>
+            <img loading="lazy" decoding="async" width="28" height="28" id="imgflg_imoutoid"><span>imoutoid</span></img>
         </a>
         <a href="https://0x5.f5.si" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://0x5.f5.si/favicon.ico"><span>0x5</span>
