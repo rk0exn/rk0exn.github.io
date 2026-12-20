@@ -43,6 +43,9 @@ export default {
         <a href="https://256server.com" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://256server.com/favicon.ico"><span>256/にごろ㌠㌨🈂‼</span>
         </a>
+        <a href="https://amanetoki.com" target="_blank" class="profile-link">
+            <img loading="lazy" decoding="async" width="28" height="28" src="https://cdn.amanetoki.com/avatar/me.png?size=28"><span>雨音とき</span>
+        </a>
         <a href="https://liru.me" target="_blank" class="profile-link">
             <img loading="lazy" decoding="async" width="28" height="28" src="https://liru.me/favicon.png"><span>liru</span>
         </a>
